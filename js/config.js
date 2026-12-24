@@ -1,6 +1,3 @@
-/* MaterialKu — konfigurasi frontend.
-   Isi GAS_URL dengan URL Web App Apps Script (berakhiran /exec) setelah deploy backend.
-   Biarkan kosong untuk mode demo (data contoh di perangkat ini, tanpa server).
-   JANGAN taruh token, sandi, atau API key di berkas ini: semua rahasia ada di Script Properties. */
-window.GAS_URL = '';
+/* MaterialKu — konfigurasi frontend. Hanya alamat server; jangan taruh token atau sandi di sini. */
+window.GAS_URL = 'https://script.google.com/macros/s/AKfycbyNBYbNnnWyPYW3oCDiyMC86e4R23SrpFCaWu-Md5guXacSGjYwi6917jRIafQhD7XH/exec';
 window.APP_VERSI = '1.1.0';

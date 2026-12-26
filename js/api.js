@@ -92,6 +92,8 @@ const API = {
    ============================================================ */
 const DB = {
   barang: [], peta: {}, satuan: {}, pelanggan: [], petaP: {}, supplier: [], petaS: {}, stokServer: {}, stok: {}, ver: {}, _raw: {}, siap: false,
+  /** Foto yang baru dipilih/diunggah di perangkat ini (memori saja, tidak disimpan): tampil instan tanpa menunggu server/Drive */
+  fotoLokal: new Map(),
   k: () => 'db_' + App.tokoId(),
   muat() {
     const d = LS.get(DB.k());
@@ -103,6 +105,7 @@ const DB = {
       DB.barang = unpack(r.barang).map(b => {
         ['stok_min', 'hpp', 'harga_beli', 'harga_ecer', 'harga_tukang', 'harga_proyek'].forEach(k => b[k] = num(b[k]));
         b._q = (b.kode + ' ' + b.barcode + ' ' + b.nama + ' ' + b.kategori + ' ' + b.merek).toLowerCase();
+        if (DB.fotoLokal.has(b.id)) b.foto = DB.fotoLokal.get(b.id);
         return b;
       }).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
       DB.peta = {}; DB.barang.forEach(b => DB.peta[b.id] = b);

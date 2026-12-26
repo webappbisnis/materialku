@@ -8,11 +8,12 @@ const SINONIM = {
   stok: ['stok', 'stock', 'qty', 'jumlah', 'stok akhir'], stok_min: ['stok min', 'stok minimum', 'min stok', 'stok_min', 'minimum'],
   harga_beli: ['harga beli', 'hpp', 'modal', 'harga modal', 'harga_beli'], harga_ecer: ['harga jual', 'harga ecer', 'harga', 'harga_jual', 'harga_ecer', 'jual'],
   harga_tukang: ['harga tukang', 'harga grosir', 'grosir', 'harga_tukang'], harga_proyek: ['harga proyek', 'harga kontraktor', 'harga_proyek'], rak: ['rak', 'lokasi', 'posisi'],
+  foto: ['foto', 'gambar', 'image', 'photo', 'url foto', 'link foto', 'url gambar', 'link gambar'],
   no_hp: ['no hp', 'hp', 'telepon', 'telp', 'wa', 'no wa', 'nomor', 'no_hp', 'handphone'], alamat: ['alamat', 'address'], tipe: ['tipe', 'jenis pelanggan', 'golongan pelanggan'],
   limit_hutang: ['limit', 'limit hutang', 'plafon'], kontak: ['kontak', 'sales', 'cp', 'contact person'], catatan: ['catatan', 'keterangan', 'ket']
 };
 const KOLOM_IMPOR = {
-  barang: ['kode', 'barcode', 'nama', 'kategori', 'merek', 'satuan', 'stok', 'stok_min', 'harga_beli', 'harga_ecer', 'harga_tukang', 'harga_proyek', 'rak'],
+  barang: ['kode', 'barcode', 'nama', 'kategori', 'merek', 'satuan', 'stok', 'stok_min', 'harga_beli', 'harga_ecer', 'harga_tukang', 'harga_proyek', 'rak', 'foto'],
   pelanggan: ['nama', 'no_hp', 'alamat', 'tipe', 'limit_hutang', 'catatan'], supplier: ['nama', 'kontak', 'no_hp', 'alamat', 'catatan']
 };
 
@@ -49,7 +50,7 @@ const Barang = {
       Tabel.render($('[data-tbl]', el), {
         kunci: 'brg', baris: list, kosong: DB.barang.length ? 'Tidak ada barang yang cocok' : 'Belum ada barang. Tambahkan satu per satu atau impor dari Excel.', ikonKosong: 'box', klik: b => this.form(b),
         kolom: [
-          { k: 'nama', label: 'Barang', f: b => '<div class="row" style="gap:10px"><div class="thumb" style="width:34px;height:34px;background:' + warnaDari(b.kategori) + '">' + ic(ikonKategori(b.kategori)) + '</div><div style="min-width:0"><div class="bold">' + esc(b.nama) + '</div><div class="tiny muted">' + esc(b.kode) + (b.merek ? ' · ' + esc(b.merek) : '') + (DB.satuan[b.id] ? ' · ' + DB.satuan[b.id].length + ' satuan lain' : '') + '</div></div></div>' },
+          { k: 'nama', label: 'Barang', f: b => '<div class="row" style="gap:10px"><div class="thumb" style="width:34px;height:34px;background:' + warnaDari(b.kategori) + '">' + gambarBarang(b) + '</div><div style="min-width:0"><div class="bold">' + esc(b.nama) + '</div><div class="tiny muted">' + esc(b.kode) + (b.merek ? ' · ' + esc(b.merek) : '') + (DB.satuan[b.id] ? ' · ' + DB.satuan[b.id].length + ' satuan lain' : '') + '</div></div></div>' },
           { k: 'kategori', label: 'Kategori', cls: 'hide-mobile' },
           { k: 'stok', label: 'Stok', r: 1, v: b => num(DB.stok[b.id]), f: b => { const s = num(DB.stok[b.id]); return '<b class="' + (s <= 0 || (b.stok_min && s <= b.stok_min) ? 'stok-low' : '') + '">' + F.angka(s) + '</b> <span class="muted small">' + esc(b.satuan) + '</span>'; } },
           { k: 'hpp', label: 'HPP', r: 1, cls: 'hide-mobile', f: b => F.rp(b.hpp) },
@@ -65,7 +66,7 @@ const Barang = {
     $('[data-kat]', el).onchange = e => { f.kat = e.target.value; gambar(); };
     $$('[data-v]', el).forEach(b => b.onclick = () => { f.filter = b.dataset.v; gambar(); });
     $('[data-baru]', el).onclick = () => this.form(null);
-    $('[data-xl]', el).onclick = e => UI.sibuk(e.currentTarget, () => Ekspor.excel('Daftar barang ' + hariIni(), [{ nama: 'Barang', baris: DB.barang, kolom: [{ k: 'kode', label: 'kode' }, { k: 'barcode', label: 'barcode' }, { k: 'nama', label: 'nama', w: 34 }, { k: 'kategori', label: 'kategori' }, { k: 'merek', label: 'merek' }, { k: 'satuan', label: 'satuan' }, { k: 'stok', label: 'stok', x: b => num(DB.stok[b.id]) }, { k: 'stok_min', label: 'stok_min' }, { k: 'hpp', label: 'hpp' }, { k: 'harga_beli', label: 'harga_beli' }, { k: 'harga_ecer', label: 'harga_ecer' }, { k: 'harga_tukang', label: 'harga_tukang' }, { k: 'harga_proyek', label: 'harga_proyek' }, { k: 'rak', label: 'rak' }] }]));
+    $('[data-xl]', el).onclick = e => UI.sibuk(e.currentTarget, () => Ekspor.excel('Daftar barang ' + hariIni(), [{ nama: 'Barang', baris: DB.barang, kolom: [{ k: 'kode', label: 'kode' }, { k: 'barcode', label: 'barcode' }, { k: 'nama', label: 'nama', w: 34 }, { k: 'kategori', label: 'kategori' }, { k: 'merek', label: 'merek' }, { k: 'satuan', label: 'satuan' }, { k: 'stok', label: 'stok', x: b => num(DB.stok[b.id]) }, { k: 'stok_min', label: 'stok_min' }, { k: 'hpp', label: 'hpp' }, { k: 'harga_beli', label: 'harga_beli' }, { k: 'harga_ecer', label: 'harga_ecer' }, { k: 'harga_tukang', label: 'harga_tukang' }, { k: 'harga_proyek', label: 'harga_proyek' }, { k: 'rak', label: 'rak' }, { k: 'foto', label: 'foto', w: 40, x: b => /^https:\/\//.test(b.foto || '') ? b.foto : '' }] }]));
     if (DB.siap) gambar(); else DB.sinkron().then(gambar, e => { $('[data-tbl]', el).innerHTML = UI.kosong(e.message, 'alert'); });
   },
 
@@ -76,7 +77,9 @@ const Barang = {
     const m = UI.modal({
       judul: baru ? 'Barang baru' : esc(b.nama), laci: true, ukuran: 'lg',
       aksiH: baru ? '' : '<button class="btn sm" data-kartu>' + ic('history') + 'Kartu stok</button>',
-      isi: '<form data-f class="stack"><div class="fgrid">' +
+      isi: '<form data-f class="stack"><div class="foto-brg"><div class="foto-kotak" data-fk></div><div class="stack" style="gap:6px;min-width:0"><div class="bold small">Foto barang</div>' +
+        '<div class="row wrap gap-s"><button type="button" class="btn sm" data-fpilih>' + ic('camera') + 'Ambil / pilih foto</button><button type="button" class="btn sm ghost" data-fhapus style="color:var(--danger)">' + ic('trash') + 'Hapus foto</button></div>' +
+        '<div class="hint">Opsional. Foto diperkecil otomatis lalu disimpan di Google Drive toko. Tanpa foto, kasir menampilkan ikon kategori.</div></div></div><div class="fgrid">' +
         '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
         '<div class="field"><label>Kode</label><input class="inp" name="kode" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
         '<div class="field"><label>Barcode</label><div class="row gap-s"><input class="inp" name="barcode" value="' + esc(b.barcode || '') + '" placeholder="Scan / ketik"></div></div>' +
@@ -113,6 +116,7 @@ const Barang = {
     };
     $('[data-tsat]', m.el).onclick = () => { sat.push({ satuan: '', isi: '' }); gambarSat(); };
     gambarSat();
+    const foto = this._foto(m, b, f);
     $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
       if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
@@ -121,8 +125,10 @@ const Barang = {
       const satuan = sat.filter(s => String(s.satuan).trim() && num(s.isi) > 0).map(s => ({ satuan: String(s.satuan).trim(), isi: num(s.isi), harga_ecer: num(s.harga_ecer), harga_tukang: num(s.harga_tukang), harga_proyek: num(s.harga_proyek) }));
       const r = await API.call('barang.simpan', { barang: Object.assign({ id: b.id }, d), satuan });
       if (baru) DB.setStok({ [r.id]: r.stok });
+      const gagalFoto = await this._simpanFoto(r.id, foto, !!b.foto);
       await DB.sinkron().catch(() => { });
-      m.tutup(); UI.toast('Barang disimpan', 'ok');
+      m.tutup();
+      if (gagalFoto) UI.toast('Barang disimpan, tetapi foto gagal: ' + gagalFoto, 'warn', 6000); else UI.toast('Barang disimpan', 'ok');
     });
     const h = $('[data-hapus]', m.el);
     if (h) h.onclick = async () => {
@@ -130,6 +136,43 @@ const Barang = {
       try { await API.call('barang.hapus', { id: b.id }); await DB.sinkron().catch(() => { }); m.tutup(); UI.toast('Barang dihapus', 'ok'); } catch (er) { UI.toast(er.message, 'bad'); }
     };
     const kt = $('[data-kartu]', m.el); if (kt) kt.onclick = () => this.kartu(b);
+  },
+
+  /** Kotak foto di form barang. fotoBaru = {data,mime} hasil kompres; hapus = buang foto lama saat disimpan. */
+  _foto(m, b, f) {
+    const st = { baru: null, hapus: false };
+    const gambar = () => {
+      const src = st.baru ? st.baru.data : st.hapus ? '' : (b.foto || '');
+      const k = $('[data-fk]', m.el);
+      k.style.background = warnaDari(f.kategori.value || b.kategori);
+      k.innerHTML = gambarBarang({ kategori: f.kategori.value || b.kategori, foto: src });
+      $('[data-fhapus]', m.el).style.display = src ? '' : 'none';
+    };
+    $('[data-fpilih]', m.el).onclick = async e => {
+      const btn = e.currentTarget;
+      const file = await UI.pilihBerkas('image/*'); if (!file) return;
+      btn.disabled = true;
+      try { st.baru = await UI.kompresGambar(file, 640, .8); st.hapus = false; gambar(); }
+      catch (er) { UI.toast(er.message, 'bad'); }
+      finally { btn.disabled = false; }
+    };
+    $('[data-fhapus]', m.el).onclick = () => { st.baru = null; st.hapus = !!b.foto; gambar(); };
+    f.kategori.addEventListener('change', gambar);
+    gambar();
+    return st;
+  },
+  /** Unggah/hapus foto setelah barang tersimpan. Gagal → barang tetap tersimpan, Owner diberi tahu. */
+  async _simpanFoto(id, st, adaLama) {
+    if (st.baru) {
+      DB.fotoLokal.set(id, st.baru.data);
+      try { await API.call('barang.foto', { id, file: st.baru }); return ''; }
+      catch (e) { DB.fotoLokal.delete(id); return e.message; }
+    }
+    if (st.hapus && adaLama) {
+      DB.fotoLokal.delete(id);
+      try { await API.call('barang.foto', { id, hapus: true }); return ''; } catch (e) { return e.message; }
+    }
+    return '';
   },
 
   kartu(b) {
@@ -223,7 +266,7 @@ const Barang = {
     el.innerHTML = '<div class="stack"><div class="card"><div class="card-title">' + ic('upload') + 'Impor data dari Excel</div>' +
       '<div class="row wrap gap-s"><div class="seg" data-j><button data-v="barang" class="on">Barang</button><button data-v="pelanggan">Pelanggan</button><button data-v="supplier">Supplier</button></div>' +
       '<button class="btn sm" data-tpl>' + ic('download') + 'Unduh template</button><button class="btn sm primary" data-file>' + ic('upload') + 'Pilih file Excel</button><span class="small muted" data-nama></span></div>' +
-      '<p class="small muted" style="margin-bottom:0">Data yang sudah ada dicocokkan berdasarkan <b>kode</b> (barang) atau <b>nama</b> (pelanggan/supplier): baris lama diperbarui, baris baru ditambahkan. Stok barang lama tidak ditimpa. Aman dijalankan berulang.</p></div><div data-langkah></div></div>';
+      '<p class="small muted" style="margin-bottom:0">Data yang sudah ada dicocokkan berdasarkan <b>kode</b> (barang) atau <b>nama</b> (pelanggan/supplier): baris lama diperbarui, baris baru ditambahkan. Stok barang lama tidak ditimpa. Aman dijalankan berulang.</p><p class="small muted" style="margin-bottom:0">Kolom <b>foto</b> (opsional, barang): tempel tautan berbagi Google Drive (akses "Siapa saja yang memiliki link") atau alamat gambar yang diawali <code>https://</code>. Kosongkan bila belum ada; foto bisa ditambahkan nanti dari form barang.</p></div><div data-langkah></div></div>';
     $$('[data-v]', el).forEach(b => b.onclick = () => { jenis = b.dataset.v; $$('[data-v]', el).forEach(x => x.classList.toggle('on', x === b)); if (data) petakan(); });
     $('[data-tpl]', el).onclick = e => UI.sibuk(e.currentTarget, () => Ekspor.templateImpor(jenis, KOLOM_IMPOR[jenis]));
     $('[data-file]', el).onclick = async () => {

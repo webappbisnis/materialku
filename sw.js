@@ -1,13 +1,13 @@
 /* MaterialKu — service worker.
    Shell aplikasi: cache-first (instan, bisa dibuka tanpa sinyal). API Apps Script: selalu lewat jaringan (tidak pernah di-cache).
    Pustaka CDN & font: stale-while-revalidate. Naikkan VERSI setiap rilis agar perangkat memuat berkas baru. */
-const VERSI = 'mk-1.1.0';
+const VERSI = 'mk-1.1.1';
 const SHELL = [
-  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=1.1.0',
-  'js/config.js?v=1.1.0', 'js/core.js?v=1.1.0', 'js/api.js?v=1.1.0', 'js/struk.js?v=1.1.0', 'js/demo.js?v=1.1.0', 'js/app.js?v=1.1.0', 'js/export.js?v=1.1.0',
-  'js/pages/dashboard.js?v=1.1.0', 'js/pages/kasir.js?v=1.1.0', 'js/pages/penjualan.js?v=1.1.0', 'js/pages/barang.js?v=1.1.0', 'js/pages/pembelian.js?v=1.1.0',
-  'js/pages/hutang.js?v=1.1.0', 'js/pages/kontak.js?v=1.1.0', 'js/pages/keuangan.js?v=1.1.0', 'js/pages/laporan.js?v=1.1.0', 'js/pages/langganan.js?v=1.1.0',
-  'js/pages/pengaturan.js?v=1.1.0', 'js/pages/sa.js?v=1.1.0',
+  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=1.1.1',
+  'js/config.js?v=1.1.1', 'js/core.js?v=1.1.1', 'js/api.js?v=1.1.1', 'js/struk.js?v=1.1.1', 'js/demo.js?v=1.1.1', 'js/app.js?v=1.1.1', 'js/export.js?v=1.1.1',
+  'js/pages/dashboard.js?v=1.1.1', 'js/pages/kasir.js?v=1.1.1', 'js/pages/penjualan.js?v=1.1.1', 'js/pages/barang.js?v=1.1.1', 'js/pages/pembelian.js?v=1.1.1',
+  'js/pages/hutang.js?v=1.1.1', 'js/pages/kontak.js?v=1.1.1', 'js/pages/keuangan.js?v=1.1.1', 'js/pages/laporan.js?v=1.1.1', 'js/pages/langganan.js?v=1.1.1',
+  'js/pages/pengaturan.js?v=1.1.1', 'js/pages/sa.js?v=1.1.1',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'
 ];
 

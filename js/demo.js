@@ -268,16 +268,27 @@ const Demo = (() => {
       bump('kat', 'stok'); return { id: b.id, baru, stok: b.stok, satuan: db.satuan.filter(s => s.id_barang === b.id) };
     },
     'barang.hapus'(p) { const b = db.barang.find(x => x.id === p.id); if (!b) throw salah('Barang tidak ditemukan.'); b.aktif = 0; bump('kat'); return { ok: true }; },
+    'barang.foto'(p) {
+      const b = db.barang.find(x => x.id === p.id && x.aktif); if (!b) throw salah('Barang tidak ditemukan.');
+      if (p.hapus) b.foto = '';
+      else { const f = p.file || {}; if (!/^image\/(jpeg|png|webp)$/.test(f.mime || '')) throw salah('Foto harus JPG, PNG, atau WEBP.'); b.foto = f.data; }
+      b.diubah = sekarangStr(); bump('kat'); return { id: b.id, foto: b.foto };
+    },
     'barang.impor'(p) {
       const jenis = p.jenis || 'barang', rows = p.rows || [], res = { ditambah: 0, diperbarui: 0, dilewati: 0, error: [], contoh: [] };
       const src = jenis === 'barang' ? db.barang : jenis === 'pelanggan' ? db.pelanggan : db.supplier, kunci = o => jenis === 'barang' ? String(o.kode || '').trim().toUpperCase() : String(o.nama || '').trim().toLowerCase();
       rows.forEach((o, i) => {
+        if (jenis === 'barang' && o.foto !== undefined && String(o.foto).trim() !== '') {
+          const s = String(o.foto).trim(), m = s.match(/\/d\/([\w-]{20,})/) || s.match(/[?&]id=([\w-]{20,})/);
+          const u = /^https:\/\/(drive|docs)\.google\.com\//i.test(s) ? (m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w500' : '') : /^https:\/\/[^\s"'<>]+$/i.test(s) ? s : '';
+          if (u) o.foto = u; else { delete o.foto; res.error.push('Baris ' + (i + 2) + ': alamat foto tidak dipakai (harus diawali https://)'); }
+        }
         if (!String(o.nama || '').trim()) { res.dilewati++; res.error.push('Baris ' + (i + 2) + ': nama kosong'); return; }
         const ada = kunci(o) && src.find(x => x.aktif && kunci(x) === kunci(o));
         if (ada) { res.diperbarui++; if (!p.dryRun) Object.keys(o).forEach(k => { if (k !== 'stok' && o[k] !== '' && o[k] !== undefined) ada[k] = ['stok_min', 'harga_beli', 'harga_ecer', 'harga_tukang', 'harga_proyek', 'limit_hutang'].includes(k) ? num(o[k]) : String(o[k]); }); return; }
         res.ditambah++; if (res.contoh.length < 5) res.contoh.push(o);
         if (p.dryRun) return;
-        if (jenis === 'barang') { const b = { id: id('B'), kode: o.kode || 'BRG-' + pad(db.barang.length + 1, 5), barcode: o.barcode || '', nama: o.nama, kategori: o.kategori || 'Lainnya', merek: o.merek || '', satuan: o.satuan || 'pcs', stok_min: num(o.stok_min), hpp: num(o.harga_beli), harga_beli: num(o.harga_beli), harga_ecer: num(o.harga_ecer), harga_tukang: num(o.harga_tukang), harga_proyek: num(o.harga_proyek), rak: o.rak || '', foto: '', diubah: sekarangStr(), aktif: 1, stok: 0 }; db.barang.push(b); if (num(o.stok)) mutasi(b, 'STOK_AWAL', num(o.stok), 0, 'IMPOR', sekarangStr(), 'Pak Owner', 'Impor data'); }
+        if (jenis === 'barang') { const b = { id: id('B'), kode: o.kode || 'BRG-' + pad(db.barang.length + 1, 5), barcode: o.barcode || '', nama: o.nama, kategori: o.kategori || 'Lainnya', merek: o.merek || '', satuan: o.satuan || 'pcs', stok_min: num(o.stok_min), hpp: num(o.harga_beli), harga_beli: num(o.harga_beli), harga_ecer: num(o.harga_ecer), harga_tukang: num(o.harga_tukang), harga_proyek: num(o.harga_proyek), rak: o.rak || '', foto: o.foto || '', diubah: sekarangStr(), aktif: 1, stok: 0 }; db.barang.push(b); if (num(o.stok)) mutasi(b, 'STOK_AWAL', num(o.stok), 0, 'IMPOR', sekarangStr(), 'Pak Owner', 'Impor data'); }
         else src.push(Object.assign({ id: id(jenis === 'pelanggan' ? 'P' : 'S'), saldo: 0, aktif: 1, dibuat: sekarangStr(), no_hp: '', alamat: '', catatan: '' }, o, jenis === 'pelanggan' ? { tipe: ['TUKANG', 'PROYEK'].includes(String(o.tipe).toUpperCase()) ? String(o.tipe).toUpperCase() : 'UMUM', limit_hutang: num(o.limit_hutang) } : {}));
       });
       if (!p.dryRun) bump('kat', 'kon', 'stok'); return res;

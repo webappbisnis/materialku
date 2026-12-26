@@ -100,6 +100,7 @@ const IKON = {
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M14 8v8M17 8v8"/>',
   brick: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9.3h20M2 14.7h20M8 4v5.3M16 4v5.3M12 9.3v5.4M8 14.7V20M16 14.7V20"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
@@ -122,6 +123,9 @@ const ikonKategori = k => {
   const f = peta.find(p => k.includes(p[0]));
   return f ? f[1] : 'box';
 };
+/** Gambar barang: ikon kategori selalu ada di bawah; foto (bila ada) menutupinya. Foto gagal dimuat → dibuang, ikon tetap tampil. */
+const gambarBarang = b => ic(ikonKategori(b && b.kategori)) + (b && b.foto ? '<img class="foto" loading="lazy" decoding="async" src="' + esc(b.foto) + '" alt="">' : '');
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('foto')) t.remove(); }, true);
 
 /* ---------- Penyimpanan lokal ---------- */
 const LS = {
@@ -379,4 +383,4 @@ function terbilang(n) {
   return h.charAt(0).toUpperCase() + h.slice(1);
 }
 
-Object.assign(window, { $, $$, esc, sleep, debounce, num, bulat, F, BULAN, hariIni, tambahHari, sekarangStr, awalBulan, akhirBulan, hp62, unpack, warnaDari, ic, ikonKategori, LS, UI, Tabel, Grafik, muatSkrip, PUSTAKA, tandaQr, terbilang, tglLokal });
+Object.assign(window, { $, $$, esc, sleep, debounce, num, bulat, F, BULAN, hariIni, tambahHari, sekarangStr, awalBulan, akhirBulan, hp62, unpack, warnaDari, ic, ikonKategori, gambarBarang, LS, UI, Tabel, Grafik, muatSkrip, PUSTAKA, tandaQr, terbilang, tglLokal });

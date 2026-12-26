@@ -94,7 +94,7 @@ const Kasir = {
     el.innerHTML = list.slice(0, Kasir.batas).map(b => {
       const st = num(DB.stok[b.id]), low = st <= 0 || (b.stok_min > 0 && st <= b.stok_min);
       return '<button class="prod' + (st <= 0 ? ' habis' : '') + '" data-id="' + esc(b.id) + '">' +
-        '<div class="img" style="background:' + warnaDari(b.kategori) + '">' + (b.foto ? '<img loading="lazy" src="' + esc(b.foto) + '" alt="">' : ic(ikonKategori(b.kategori))) + '</div>' +
+        '<div class="img" style="background:' + warnaDari(b.kategori) + '">' + gambarBarang(b) + '</div>' +
         '<div class="nm clamp2">' + esc(b.nama) + '</div>' +
         '<div class="mt">' + esc(b.kode) + ' · stok <span class="' + (low ? 'stok-low' : '') + '">' + F.angka(st) + '</span> ' + esc(b.satuan) + '</div>' +
         '<div class="pr"><span>' + F.rp(DB.harga(b, tipe)) + '</span><span class="tiny muted">/' + esc(b.satuan) + '</span></div>' +
@@ -178,7 +178,7 @@ const Kasir = {
     $('[data-lines]', el).innerHTML = s.items.length ? s.items.map((i, k) => {
       const b = DB.peta[i.id_barang], sats = b ? DB.satuanDari(b) : [{ satuan: i.satuan, isi: i.isi }];
       const sub = Math.round(num(i.qty) * num(i.harga) - num(i.diskon));
-      return '<div class="line' + (k === s.pilih ? ' on' : '') + '" data-i="' + k + '" style="' + (num(i.qty) <= 0 ? 'opacity:.45' : '') + '"><div class="thumb" style="background:' + warnaDari(b ? b.kategori : '') + '">' + ic(ikonKategori(b && b.kategori)) + '</div>' +
+      return '<div class="line' + (k === s.pilih ? ' on' : '') + '" data-i="' + k + '" style="' + (num(i.qty) <= 0 ? 'opacity:.45' : '') + '"><div class="thumb" style="background:' + warnaDari(b ? b.kategori : '') + '">' + gambarBarang(b) + '</div>' +
         '<div style="min-width:0"><div class="nm ellipsis">' + esc(i.nama) + '</div><div class="meta"><b class="num" style="color:var(--ink)">' + F.angka(i.qty) + '</b>' +
         (sats.length > 1 ? '<select data-sat="' + k + '">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + '</option>').join('') + '</select>' : esc(i.satuan)) +
         '× <span class="num">' + F.angka(i.harga) + '</span>' + (i.manual ? ' <span class="badge warn" style="padding:0 5px">manual</span>' : '') + (num(i.diskon) ? ' <span style="color:var(--danger)">−' + F.angka(i.diskon) + '</span>' : '') + '</div></div>' +

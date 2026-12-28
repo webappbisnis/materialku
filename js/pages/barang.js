@@ -16,6 +16,14 @@ const KOLOM_IMPOR = {
   barang: ['kode', 'barcode', 'nama', 'kategori', 'merek', 'satuan', 'stok', 'stok_min', 'harga_beli', 'harga_ecer', 'harga_tukang', 'harga_proyek', 'rak', 'foto'],
   pelanggan: ['nama', 'no_hp', 'alamat', 'tipe', 'limit_hutang', 'catatan'], supplier: ['nama', 'kontak', 'no_hp', 'alamat', 'catatan']
 };
+/** Satuan bawaan (dipakai bila toko belum mengatur daftarnya di Pengaturan → Operasional) */
+const SATUAN_DEF = 'pcs,sak,batang,lembar,kg,ons,m,m2,m3,dus,ikat,roll,liter,kaleng,pail,buah,set,truk,rit';
+/** Dropdown di form barang: kunci daftarnya di Pengaturan → Operasional, isi bawaan, dan teks dialog "+ … baru" */
+const PILIHAN_BARANG = {
+  satuan: { set: 'satuan_barang', bawaan: SATUAN_DEF, nama: 'Satuan', contoh: 'mis. zak, kubik, ikat', maks: 20 },
+  kategori: { set: 'kategori_barang', bawaan: '', nama: 'Kategori', contoh: 'mis. Besi Hollow, Alat Listrik', maks: 30 },
+  rak: { set: 'rak_barang', bawaan: '', nama: 'Rak', contoh: 'mis. A1, Gudang belakang', maks: 20 }
+};
 
 Hal.barang = {
   render(el, q) {
@@ -31,6 +39,40 @@ Hal.barang = {
 };
 
 const Barang = {
+  /** Isi dropdown: urutan dari Pengaturan, lalu nilai yang sudah dipakai barang (mis. hasil impor) */
+  daftarPilihan(jenis) {
+    const j = PILIHAN_BARANG[jenis], s = DB.pengaturan()[j.set];
+    const pakai = DB.barang.map(b => b[jenis]);
+    if (jenis === 'satuan') Object.values(DB.satuan).forEach(l => l.forEach(x => pakai.push(x.satuan)));
+    const ada = new Set(), hasil = [], tambahan = [];
+    const masuk = (x, ke) => { x = String(x == null ? '' : x).trim(); if (x && !ada.has(x.toLowerCase())) { ada.add(x.toLowerCase()); ke.push(x); } };
+    String(s === undefined ? j.bawaan : s).split(',').forEach(x => masuk(x, hasil));
+    pakai.forEach(x => masuk(x, tambahan));
+    return hasil.concat(tambahan.sort((a, b) => a.localeCompare(b, 'id', { numeric: true })));
+  },
+  /** <option> dropdown. Nilai lama yang tidak ada di daftar tetap ditampilkan agar tidak berubah diam-diam. */
+  opsiPilihan(jenis, daftar, nilai, kosong) {
+    const v = String(nilai == null ? '' : nilai).trim(), l = v && daftar.indexOf(v) < 0 ? daftar.concat(v) : daftar;
+    return '<option value="">' + esc(kosong) + '</option>' + l.map(x => '<option value="' + esc(x) + '"' + (x === v ? ' selected' : '') + '>' + esc(x) + '</option>').join('') +
+      '<option value="__baru">+ ' + PILIHAN_BARANG[jenis].nama + ' baru…</option>';
+  },
+  /** Perilaku dropdown: "+ … baru" menanyakan nama, lalu menambahkannya ke semua dropdown sejenis di form */
+  pasangPilihan(jenis, sel, akar, daftar, ubah) {
+    const j = PILIHAN_BARANG[jenis];
+    let lama = sel.value;
+    const sisip = (s, v) => { if (![...s.options].some(o => o.value === v)) s.insertBefore(new Option(v, v), s.querySelector('option[value="__baru"]')); };
+    sel.addEventListener('change', async () => {
+      if (sel.value !== '__baru') { lama = sel.value; if (ubah) ubah(sel.value); return; }
+      const t = await UI.tanya(j.nama + ' baru', { label: 'Nama ' + j.nama.toLowerCase(), placeholder: j.contoh, ok: 'Tambah', wajib: true, hint: 'Setelah barang disimpan, ' + j.nama.toLowerCase() + ' ini ikut muncul di pilihan barang lain.' });
+      const v = String(t || '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim().slice(0, j.maks);
+      if (!v) { sel.value = lama; return; }
+      const sama = daftar.find(x => x.toLowerCase() === v.toLowerCase()), nilai = sama || v;
+      if (!sama) { daftar.push(v); $$('select[data-pil="' + jenis + '"]', akar).forEach(s => sisip(s, v)); }
+      sisip(sel, nilai);
+      sel.value = nilai; lama = nilai;
+      if (ubah) ubah(nilai);
+    });
+  },
   f: { q: '', kat: '', filter: '' },
   daftar(el) {
     const f = this.f;
@@ -71,9 +113,9 @@ const Barang = {
   },
 
   form(b) {
-    const baru = !b; b = b || { satuan: 'pcs', kategori: Barang.f.kat || '' };
+    const baru = !b; b = b || { satuan: '', kategori: Barang.f.kat || '' };
+    const daftarSat = this.daftarPilihan('satuan'), daftarKat = this.daftarPilihan('kategori'), daftarRak = this.daftarPilihan('rak');
     const sat = (b.id ? (DB.satuan[b.id] || []) : []).map(s => Object.assign({}, s));
-    const kat = Array.from(new Set(String(DB.pengaturan().kategori_barang || '').split(',').map(s => s.trim()).filter(Boolean).concat(DB.kategori().map(k => k.nama)))).sort();
     const m = UI.modal({
       judul: baru ? 'Barang baru' : esc(b.nama), laci: true, ukuran: 'lg',
       aksiH: baru ? '' : '<button class="btn sm" data-kartu>' + ic('history') + 'Kartu stok</button>',
@@ -83,10 +125,10 @@ const Barang = {
         '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
         '<div class="field"><label>Kode</label><input class="inp" name="kode" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
         '<div class="field"><label>Barcode</label><div class="row gap-s"><input class="inp" name="barcode" value="' + esc(b.barcode || '') + '" placeholder="Scan / ketik"></div></div>' +
-        '<div class="field"><label>Kategori</label><input class="inp" name="kategori" list="dl-kat" value="' + esc(b.kategori || '') + '"><datalist id="dl-kat">' + kat.map(k => '<option value="' + esc(k) + '">').join('') + '</datalist></div>' +
+        '<div class="field"><label>Kategori</label><select class="inp" name="kategori" data-pil="kategori">' + this.opsiPilihan('kategori', daftarKat, b.kategori, '— Tanpa kategori —') + '</select></div>' +
         '<div class="field"><label>Merek</label><input class="inp" name="merek" value="' + esc(b.merek || '') + '"></div>' +
-        '<div class="field"><label>Satuan dasar *</label><input class="inp" name="satuan" required value="' + esc(b.satuan || '') + '" placeholder="sak, batang, m3, pcs" list="dl-sat"><datalist id="dl-sat">' + ['pcs', 'sak', 'batang', 'lembar', 'kg', 'm', 'm2', 'm3', 'dus', 'roll', 'liter', 'kaleng', 'pail', 'buah', 'set', 'truk', 'rit'].map(s => '<option value="' + s + '">').join('') + '</datalist><div class="hint">Stok & HPP dihitung dalam satuan ini.</div></div>' +
-        '<div class="field"><label>Lokasi rak</label><input class="inp" name="rak" value="' + esc(b.rak || '') + '"></div>' +
+        '<div class="field"><label>Satuan dasar *</label><select class="inp" name="satuan" data-pil="satuan" required>' + this.opsiPilihan('satuan', daftarSat, b.satuan, '— Pilih satuan —') + '</select><div class="hint">Stok & HPP dihitung dalam satuan ini.</div></div>' +
+        '<div class="field"><label>Lokasi rak</label><select class="inp" name="rak" data-pil="rak">' + this.opsiPilihan('rak', daftarRak, b.rak, '— Tanpa rak —') + '</select></div>' +
         (baru ? '<div class="field"><label>Stok awal</label><input class="inp num" name="stok" inputmode="decimal" placeholder="0"></div>' : '<div class="field"><label>Stok saat ini</label><input class="inp num" readonly value="' + F.angka(DB.stok[b.id]) + ' ' + esc(b.satuan) + '"><div class="hint">Ubah stok lewat Pembelian, Opname, atau Penyesuaian.</div></div>') +
         '<div class="field"><label>Stok minimum (pengingat)</label><input class="inp num" name="stok_min" inputmode="decimal" value="' + esc(b.stok_min || '') + '"></div></div>' +
         '<div class="card flat" style="background:var(--line-2)"><div class="card-title">' + ic('tag') + 'Harga per ' + '<span data-satlbl>' + esc(b.satuan || 'satuan') + '</span></div><div class="fgrid">' +
@@ -103,15 +145,18 @@ const Barang = {
     const f = $('[data-f]', m.el);
     const margin = () => { const h = num(f.hpp.value || f.harga_beli.value), e = num(f.harga_ecer.value); $('[data-margin]', m.el).value = h && e ? Math.round((e - h) / e * 100) + '% (' + F.rp(e - h) + ')' : '-'; };
     ['hpp', 'harga_beli', 'harga_ecer'].forEach(n => f[n].addEventListener('input', margin)); margin();
-    f.satuan.oninput = () => $('[data-satlbl]', m.el).textContent = f.satuan.value || 'satuan';
+    this.pasangPilihan('satuan', f.satuan, m.el, daftarSat, v => { $('[data-satlbl]', m.el).textContent = v || 'satuan'; });
+    this.pasangPilihan('kategori', f.kategori, m.el, daftarKat);
+    this.pasangPilihan('rak', f.rak, m.el, daftarRak);
     const gambarSat = () => {
-      $('[data-sat]', m.el).innerHTML = sat.length ? sat.map((s, i) => '<div class="row wrap gap-s" style="margin-bottom:8px"><input class="inp sm" style="width:90px" data-si="' + i + '" data-k="satuan" placeholder="dus" value="' + esc(s.satuan || '') + '">' +
+      $('[data-sat]', m.el).innerHTML = sat.length ? sat.map((s, i) => '<div class="row wrap gap-s" style="margin-bottom:8px"><select class="inp sm" style="width:120px" data-pil="satuan" data-si="' + i + '" data-k="satuan">' + this.opsiPilihan('satuan', daftarSat, s.satuan, '— satuan —') + '</select>' +
         '<span class="small muted">isi</span><input class="inp sm num" style="width:80px" data-si="' + i + '" data-k="isi" inputmode="decimal" value="' + esc(s.isi || '') + '">' +
         '<input class="inp sm num" style="width:110px" data-si="' + i + '" data-k="harga_ecer" inputmode="numeric" placeholder="ecer" value="' + esc(s.harga_ecer || '') + '">' +
         '<input class="inp sm num" style="width:110px" data-si="' + i + '" data-k="harga_tukang" inputmode="numeric" placeholder="tukang" value="' + esc(s.harga_tukang || '') + '">' +
         '<input class="inp sm num" style="width:110px" data-si="' + i + '" data-k="harga_proyek" inputmode="numeric" placeholder="proyek" value="' + esc(s.harga_proyek || '') + '">' +
         '<button type="button" class="btn sm ghost" data-hs="' + i + '">' + ic('x') + '</button></div>').join('') : '<div class="small muted">Belum ada.</div>';
-      $$('[data-si]', m.el).forEach(i => i.oninput = () => sat[+i.dataset.si][i.dataset.k] = i.value);
+      $$('input[data-si]', m.el).forEach(i => i.oninput = () => sat[+i.dataset.si][i.dataset.k] = i.value);
+      $$('select[data-si]', m.el).forEach(s => this.pasangPilihan('satuan', s, m.el, daftarSat, v => { sat[+s.dataset.si].satuan = v; }));
       $$('[data-hs]', m.el).forEach(x => x.onclick = () => { sat.splice(+x.dataset.hs, 1); gambarSat(); });
     };
     $('[data-tsat]', m.el).onclick = () => { sat.push({ satuan: '', isi: '' }); gambarSat(); };

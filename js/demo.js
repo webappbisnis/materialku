@@ -14,13 +14,15 @@ const Demo = (() => {
   const SAT = ['id', 'id_barang', 'satuan', 'isi', 'harga_ecer', 'harga_tukang', 'harga_proyek'];
   const PEL = ['id', 'nama', 'no_hp', 'alamat', 'tipe', 'limit_hutang', 'saldo', 'catatan', 'dibuat'];
   const SUP = ['id', 'nama', 'kontak', 'no_hp', 'alamat', 'saldo', 'catatan', 'dibuat'];
-  const SET_DEF = { nama_toko: 'TB Maju Jaya', alamat: 'Jl. Raya Cibinong No. 21, Bogor', no_hp: '081234567890', logo: '', footer_nota: 'Terima kasih atas kepercayaan Anda.\nBarang yang sudah dibeli tidak dapat ditukar kecuali ada perjanjian.', lebar_struk: '58', metode_cetak: 'dialog', rangkap: '1', potong_otomatis: '1', ultra_hemat: '0', izinkan_stok_minus: '1', tempo_hari: '30', notif_wa: '1', notif_ringkasan: '1', notif_stok: '1', notif_tempo: '1', kategori_barang: 'Semen,Besi & Baja,Pasir & Batu,Bata & Hebel,Kayu & Triplek,Cat,Keramik,Pipa & Sanitasi,Listrik,Paku & Baut,Atap,Alat', kategori_pengeluaran: 'Gaji karyawan,Listrik & air,Sewa,Transport & BBM,Konsumsi,Perawatan,Lain-lain' };
+  const SET_DEF = { nama_toko: 'TB Maju Jaya', alamat: 'Jl. Raya Cibinong No. 21, Bogor', no_hp: '081234567890', logo: '', footer_nota: 'Terima kasih atas kepercayaan Anda.\nBarang yang sudah dibeli tidak dapat ditukar kecuali ada perjanjian.', lebar_struk: '58', metode_cetak: 'dialog', rangkap: '1', potong_otomatis: '1', ultra_hemat: '0', izinkan_stok_minus: '1', tempo_hari: '30', notif_wa: '1', notif_ringkasan: '1', notif_stok: '1', notif_tempo: '1', kategori_barang: 'Semen,Besi & Baja,Pasir & Batu,Bata & Hebel,Kayu & Triplek,Cat,Keramik,Pipa & Sanitasi,Listrik,Paku & Baut,Atap,Alat', satuan_barang: 'pcs,sak,batang,lembar,kg,ons,m,m2,m3,dus,ikat,roll,liter,kaleng,pail,buah,set,truk,rit', rak_barang: '', kategori_pengeluaran: 'Gaji karyawan,Listrik & air,Sewa,Transport & BBM,Konsumsi,Perawatan,Lain-lain' };
   const pack = (rows, h) => ({ h, r: rows.map(o => h.map(k => o[k] === undefined || o[k] === null ? '' : o[k])) });
   const pad = (n, w) => String(n).padStart(w, '0');
   const id = (p, n = 8) => p + Math.random().toString(36).slice(2, 2 + n).toUpperCase();
   const selisih = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
   const tgl = s => String(s || '').slice(0, 10);
   const bump = (...k) => k.forEach(x => db.ver[x] = (db.ver[x] || 0) + 1);
+  /** Barang contoh memakai gambar ilustrasi (js/demo-foto.js); ditandai '#demo' agar penyimpanan perangkat tetap kecil */
+  const fotoTampil = b => b.foto === '#demo' ? Object.assign({}, b, { foto: window.DemoFoto ? DemoFoto.buat(b) : '' }) : b;
 
   /* ---------------- DATA CONTOH ---------------- */
   function seed() {
@@ -40,8 +42,8 @@ const Demo = (() => {
       ['Atap', 'Seng gelombang 0,3 x 180', '', 'lembar', 46000, 56000, 54000, 53000, 20, 'J1'], ['Atap', 'Genteng metal pasir', 'Multiroof', 'lembar', 34000, 43000, 41500, 40500, 40, 'J1'], ['Atap', 'Baja ringan C75 6m', 'Taso', 'batang', 79000, 95000, 92000, 90000, 15, 'J2'],
       ['Alat', 'Cangkul baja', 'Bima', 'buah', 52000, 68000, 65000, 63000, 4, 'K1'], ['Alat', 'Ember cor hitam', '', 'buah', 9000, 14000, 13000, 12500, 10, 'K1'], ['Alat', 'Meteran 5m', 'Krisbow', 'buah', 28000, 39000, 37000, 36000, 5, 'K2']
     ];
-    const now = sekarangStr(), d = { ver: { kat: 1, kon: 1, stok: 1 }, seq: { NJ: 0, PB: 0, PW: 0, SJ: 0, KW: 0 } };
-    d.barang = B.map((x, i) => ({ id: 'B' + pad(i + 1, 4), kode: 'BRG-' + pad(i + 1, 5), barcode: '899' + pad(1000000 + i * 7919, 10), nama: x[1], kategori: x[0], merek: x[2], satuan: x[3], hpp: x[4], harga_beli: x[4], harga_ecer: x[5], harga_tukang: x[6], harga_proyek: x[7], stok_min: x[8], rak: x[9], foto: '', diubah: now, aktif: 1, stok: 0, _awal: x[3] === 'biji' ? 60000 : x[3] === 'm3' ? 160 : Math.max(x[8] * 10, 450) }));
+    const now = sekarangStr(), d = { fotoDemo: 1, ver: { kat: 1, kon: 1, stok: 1 }, seq: { NJ: 0, PB: 0, PW: 0, SJ: 0, KW: 0 } };
+    d.barang = B.map((x, i) => ({ id: 'B' + pad(i + 1, 4), kode: 'BRG-' + pad(i + 1, 5), barcode: '899' + pad(1000000 + i * 7919, 10), nama: x[1], kategori: x[0], merek: x[2], satuan: x[3], hpp: x[4], harga_beli: x[4], harga_ecer: x[5], harga_tukang: x[6], harga_proyek: x[7], stok_min: x[8], rak: x[9], foto: '#demo', diubah: now, aktif: 1, stok: 0, _awal: x[3] === 'biji' ? 60000 : x[3] === 'm3' ? 160 : Math.max(x[8] * 10, 450) }));
     const bi = n => d.barang.find(b => b.nama === n).id;
     d.satuan = [
       { id: 'S1', id_barang: bi('Besi beton 10mm SNI'), satuan: 'ikat', isi: 10, harga_ecer: 715000, harga_tukang: 690000, harga_proyek: 675000 },
@@ -226,7 +228,7 @@ const Demo = (() => {
     'auth.gantiSandi'(p, c) { const u = db.users.find(x => x.id_user === c.id); if (u.pass !== p.lama) throw salah('Sandi lama salah.'); if (String(p.baru).length < 8) throw salah('Sandi baru minimal 8 karakter.'); u.pass = p.baru; u.wajib_ganti = false; return { token: 'demo.' + u.id_user, me: me(u) }; },
     'auth.keluarSemua'() { return { ok: true }; },
     boot(p, c) { const t = db.toko.find(x => x.id_toko === c.id_toko); t.terakhir_aktif = sekarangStr(); return { me: me(c.u), toko: publikToko(t), pengaturan: Object.assign({}, db.pengaturan), kunciQr: db.kunciQr, struk: strukData(), ver: { kat: String(db.ver.kat), kon: String(db.ver.kon), stok: String(db.ver.stok) }, app: { nama: 'MaterialKu', versi: 'demo', url: '', wa_admin: db.sistem.WA_ADMIN } }; },
-    'katalog.get'(p) { const v = String(db.ver.kat); if (p.ver && String(p.ver) === v) return { ver: v, sama: true }; return { ver: v, barang: pack(db.barang.filter(b => b.aktif), KAT), satuan: pack(db.satuan, SAT) }; },
+    'katalog.get'(p) { const v = String(db.ver.kat); if (p.ver && String(p.ver) === v) return { ver: v, sama: true }; return { ver: v, barang: pack(db.barang.filter(b => b.aktif).map(fotoTampil), KAT), satuan: pack(db.satuan, SAT) }; },
     'kontak.get'(p) { const v = String(db.ver.kon); if (p.ver && String(p.ver) === v) return { ver: v, sama: true }; return { ver: v, pelanggan: pack(db.pelanggan.filter(x => x.aktif), PEL), supplier: pack(db.supplier.filter(x => x.aktif), SUP) }; },
     'stok.peta'(p) { const v = String(db.ver.stok); if (p.ver && String(p.ver) === v) return { ver: v, sama: true }; const s = {}; db.barang.forEach(b => s[b.id] = b.stok); return { ver: v, s }; },
     'nota.pesan'(p) { const n = Math.min(50, Math.max(1, num(p.n) || 20)), a = []; for (let i = 0; i < n; i++) a.push('NJ-' + pad(++db.seq.NJ, 6)); return { nomor: a }; },
@@ -466,6 +468,10 @@ const Demo = (() => {
   return {
     async kirim(body) {
       if (!db) db = LS.get(K) || seed();
+      if (!db.fotoDemo) { // data demo dari versi sebelum 1.1.2: beri gambar pada 40 barang contoh yang belum berfoto
+        db.barang.forEach(b => { if (!b.foto && /^B\d{4}$/.test(b.id) && +b.id.slice(1) <= 40) b.foto = '#demo'; });
+        db.fotoDemo = 1; bump('kat'); simpan();
+      }
       await sleep(30 + Math.random() * 70);
       if (body.action === 'batch') return { success: true, data: (body.calls || []).map(c => satu(c.action, c.data, body.token)) };
       return satu(body.action, body.data, body.token);

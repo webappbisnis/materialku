@@ -124,7 +124,10 @@ const Atur = {
     el.innerHTML = '<form class="card stack" data-f style="max-width:760px"><div class="card-title">' + ic('sliders') + 'Aturan transaksi</div>' +
       '<label class="check"><input type="checkbox" name="izinkan_stok_minus"> Boleh menjual walau stok di sistem kurang (stok bisa minus)</label><div class="hint" style="margin-top:-6px">Berguna bila barang datang lebih dulu sebelum dicatat. Matikan agar kasir tidak bisa menjual melebihi stok.</div>' +
       '<div class="field" style="max-width:240px"><label>Tempo hutang bawaan (hari)</label><input class="inp num" name="tempo_hari" inputmode="numeric" value="' + esc(s.tempo_hari || '30') + '"></div>' +
+      '<div class="banner info small">' + ic('info') + '<div>Tiga daftar di bawah menjadi pilihan di form barang, sesuai urutan di sini. Yang sudah dipakai barang tetap ikut muncul, dan yang belum ada bisa ditambah langsung dari pilihannya (<b>+ … baru</b>).</div></div>' +
       '<div class="field"><label>Kategori barang (pisahkan dengan koma)</label><textarea class="inp" name="kategori_barang" rows="3">' + esc(s.kategori_barang || '') + '</textarea></div>' +
+      '<div class="field"><label>Satuan barang (pisahkan dengan koma)</label><textarea class="inp" name="satuan_barang" rows="2">' + esc(s.satuan_barang === undefined ? SATUAN_DEF : s.satuan_barang) + '</textarea></div>' +
+      '<div class="field"><label>Lokasi rak (pisahkan dengan koma)</label><textarea class="inp" name="rak_barang" rows="2" placeholder="mis. A1, A2, B1, Gudang belakang">' + esc(s.rak_barang || '') + '</textarea></div>' +
       '<div class="field"><label>Kategori pengeluaran (pisahkan dengan koma)</label><textarea class="inp" name="kategori_pengeluaran" rows="2">' + esc(s.kategori_pengeluaran || '') + '</textarea></div>' +
       '<button class="btn primary" data-s style="align-self:flex-start">' + ic('check') + 'Simpan</button></form>';
     const f = $('[data-f]', el);
@@ -132,7 +135,11 @@ const Atur = {
     f.onsubmit = e => {
       e.preventDefault();
       const rapi = v => v.split(',').map(x => x.trim()).filter(Boolean).join(',');
-      UI.sibuk($('[data-s]', f), () => this.simpan({ izinkan_stok_minus: f.izinkan_stok_minus.checked ? '1' : '0', tempo_hari: String(Math.max(1, Math.round(num(f.tempo_hari.value)) || 30)), kategori_barang: rapi(f.kategori_barang.value), kategori_pengeluaran: rapi(f.kategori_pengeluaran.value) }));
+      UI.sibuk($('[data-s]', f), async () => {
+        const s = await this.simpan({ izinkan_stok_minus: f.izinkan_stok_minus.checked ? '1' : '0', tempo_hari: String(Math.max(1, Math.round(num(f.tempo_hari.value)) || 30)), kategori_barang: rapi(f.kategori_barang.value), satuan_barang: rapi(f.satuan_barang.value), rak_barang: rapi(f.rak_barang.value), kategori_pengeluaran: rapi(f.kategori_pengeluaran.value) });
+        // Backend lama (sebelum 1.1.2) belum mengenal satuan_barang dan diam-diam mengabaikannya
+        if (s && s.satuan_barang === undefined) UI.toast('Daftar satuan & rak belum tersimpan: server masih versi lama. Perbarui backend (00_Config.gs) lalu deploy versi baru.', 'warn', 7000);
+      });
     };
   },
 

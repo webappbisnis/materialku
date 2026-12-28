@@ -68,7 +68,7 @@ const App = {
       '<button class="btn primary lg block" data-masuk>Masuk</button>' +
       (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: <b>demo</b> / <b>demo123</b> · Super admin: <b>admin</b> / <b>admin123</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
-      '<div class="login-foot small muted">Lupa sandi? Hubungi admin MaterialKu.<span class="tiny">v' + (window.APP_VERSI || '1.1.1') + '</span></div></form></div>';
+      '<div class="login-foot small muted">Lupa sandi? Hubungi admin MaterialKu.<span class="tiny">v' + (window.APP_VERSI || '1.1.2') + '</span></div></form></div>';
     const f = $('#app form');
     $('[data-eye]', f).onclick = () => { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; };
     const dm = $('[data-demo]', f); if (dm) dm.onclick = () => { LS.set('demo', true); UI.toast('Mode demo aktif', 'ok'); $('#lu').value = 'demo'; $('#lp').value = 'demo123'; };

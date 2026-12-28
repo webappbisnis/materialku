@@ -40,10 +40,15 @@ Hal.barang = {
 
 const Barang = {
   /** Isi dropdown: urutan dari Pengaturan, lalu nilai yang sudah dipakai barang (mis. hasil impor) */
-  daftarPilihan(jenis) {
-    const j = PILIHAN_BARANG[jenis], s = DB.pengaturan()[j.set];
+  /** Nilai yang sedang dipakai barang aktif (satuan: termasuk satuan lain) */
+  dipakaiPilihan(jenis) {
     const pakai = DB.barang.map(b => b[jenis]);
     if (jenis === 'satuan') Object.values(DB.satuan).forEach(l => l.forEach(x => pakai.push(x.satuan)));
+    return pakai.map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+  },
+  daftarPilihan(jenis) {
+    const j = PILIHAN_BARANG[jenis], s = DB.pengaturan()[j.set];
+    const pakai = this.dipakaiPilihan(jenis);
     const ada = new Set(), hasil = [], tambahan = [];
     const masuk = (x, ke) => { x = String(x == null ? '' : x).trim(); if (x && !ada.has(x.toLowerCase())) { ada.add(x.toLowerCase()); ke.push(x); } };
     String(s === undefined ? j.bawaan : s).split(',').forEach(x => masuk(x, hasil));

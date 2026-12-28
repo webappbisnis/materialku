@@ -27,16 +27,17 @@ const Kasir = {
       '<button class="btn sm ghost icon" data-bersih title="Kosongkan nota">' + ic('trash') + '</button><button class="btn sm ghost icon only-mobile" data-tutupm>' + ic('down') + '</button></div>' +
       '<button class="cust" data-cust></button>' +
       '<div class="lines" data-lines></div><div class="sum" data-sum></div>' +
-      '<div class="pad"><div class="modes">' + [['qty', 'Qty'], ['harga', 'Harga'], ['diskon', 'Diskon'], ['ongkir', 'Ongkir']].map(([k, l]) => '<button data-mode="' + k + '">' + l + '</button>').join('') + '</div>' +
+      '<div class="pad" data-kp="' + (['on', 'off'].indexOf(LS.get('kasir_keypad')) > -1 ? LS.get('kasir_keypad') : 'auto') + '"><div class="modes">' + [['qty', 'Qty'], ['harga', 'Harga'], ['diskon', 'Diskon'], ['ongkir', 'Ongkir']].map(([k, l]) => '<button data-mode="' + k + '">' + l + '</button>').join('') +
+      '<button class="kpt" data-kpt title="Tampilkan / sembunyikan tombol angka" aria-label="Tampilkan atau sembunyikan tombol angka">' + ic('grid') + '</button></div>' +
       '<div class="buf" data-buf></div><div class="keys">' + ['1', '2', '3', '⌫', '4', '5', '6', 'C', '7', '8', '9', '+', '0', '00', '.', '−'].map(k => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div></div>' +
-      '<button class="btn primary lg block" data-bayar style="height:56px;font-size:17px;border-radius:18px"></button>' +
-      '<div class="order-foot"><button class="btn" data-tahan>' + ic('pause') + 'Tahan bon</button><button class="btn" data-pw>' + ic('file') + 'Penawaran</button></div>' +
+      '<div class="order-aksi"><button class="btn primary lg block btn-bayar" data-bayar></button>' +
+      '<div class="order-foot"><button class="btn" data-tahan>' + ic('pause') + 'Tahan bon</button><button class="btn" data-pw>' + ic('file') + 'Penawaran</button></div></div>' +
       '</aside></div>' +
       '<div class="pos-mobile-bar" data-mbar><div class="grow"><div class="tiny" style="opacity:.7" data-mjml></div><div class="bold num" data-mtot></div></div><button class="btn lime" data-mbuka>Lihat nota</button></div>';
 
     const q = $('[data-q]', el);
     q.value = Kasir.q;
-    q.oninput = debounce(() => { Kasir.q = q.value; Kasir.batas = 120; Kasir.gambarProduk(); }, 90);
+    q.oninput = debounce(() => { Kasir.q = q.value; Kasir.batas = 120; Kasir.gambarProduk(); Kasir.keAtas(); }, 90);
     q.onkeydown = e => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -56,6 +57,9 @@ const Kasir = {
     $$('[data-mode]', el).forEach(b => b.onclick = () => Kasir.setMode(b.dataset.mode));
     $$('[data-k]', el).forEach(b => b.onclick = () => Kasir.tekan(b.dataset.k === '−' ? '-' : b.dataset.k));
     $('[data-bayar]', el).onclick = () => Kasir.bayar();
+    // Tombol angka: di layar pendek (laptop) otomatis disembunyikan; pilihan pengguna disimpan per perangkat
+    const pad = $('.pad', el);
+    $('[data-kpt]', el).onclick = () => { pad.dataset.kp = getComputedStyle($('.keys', pad)).display === 'none' ? 'on' : 'off'; LS.set('kasir_keypad', pad.dataset.kp); };
     $('[data-tahan]', el).onclick = () => Kasir.tahan();
     $('[data-pw]', el).onclick = () => Kasir.simpanPenawaran();
 
@@ -73,6 +77,8 @@ const Kasir = {
     const a = ln.offsetTop - box.offsetTop, b = a + ln.offsetHeight;
     if (a < box.scrollTop) box.scrollTop = a; else if (b > box.scrollTop + box.clientHeight) box.scrollTop = b - box.clientHeight;
   },
+  /** Daftar barang kembali ke atas (ganti kategori / pencarian) */
+  keAtas() { const p = Kasir.el && $('[data-prods]', Kasir.el); if (p) p.scrollTop = 0; },
   keluar() { document.removeEventListener('keydown', Kasir._key); Kasir._off.forEach(f => f()); Kasir._off = []; Kasir.el = null; },
 
   /* ---------- Katalog ---------- */
@@ -81,7 +87,7 @@ const Kasir = {
     const kat = DB.kategori();
     el.innerHTML = '<button class="cat' + (!Kasir.kat ? ' on' : '') + '" data-c=""><span class="l">Semua</span><span class="n">' + DB.barang.length + '</span></button>' +
       kat.map(k => '<button class="cat' + (Kasir.kat === k.nama ? ' on' : '') + '" data-c="' + esc(k.nama) + '"><span class="l">' + esc(k.nama) + '</span><span class="n">' + k.n + '</span></button>').join('');
-    $$('[data-c]', el).forEach(b => b.onclick = () => { Kasir.kat = b.dataset.c; Kasir.batas = 120; Kasir.gambarKategori(); Kasir.gambarProduk(); });
+    $$('[data-c]', el).forEach(b => b.onclick = () => { Kasir.kat = b.dataset.c; Kasir.batas = 120; Kasir.gambarKategori(); Kasir.gambarProduk(); Kasir.keAtas(); });
   },
   gambarProduk() {
     const el = Kasir.el && $('[data-prods]', Kasir.el); if (!el) return;

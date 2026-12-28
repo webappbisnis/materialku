@@ -68,7 +68,7 @@ const App = {
       '<button class="btn primary lg block" data-masuk>Masuk</button>' +
       (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: <b>demo</b> / <b>demo123</b> · Super admin: <b>admin</b> / <b>admin123</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
-      '<div class="login-foot small muted">Lupa sandi? Hubungi admin MaterialKu.<span class="tiny">v' + (window.APP_VERSI || '1.1.3') + '</span></div></form></div>';
+      '<div class="login-foot small muted">Lupa sandi? Hubungi admin MaterialKu.<span class="tiny">v' + (window.APP_VERSI || '1.1.4') + '</span></div></form></div>';
     const f = $('#app form');
     $('[data-eye]', f).onclick = () => { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; };
     const dm = $('[data-demo]', f); if (dm) dm.onclick = () => { LS.set('demo', true); UI.toast('Mode demo aktif', 'ok'); $('#lu').value = 'demo'; $('#lp').value = 'demo123'; };
@@ -229,10 +229,14 @@ const App = {
   },
   menuMobile() {
     const p = App.peran();
+    // Menu HP: petak ikon + nama, dikelompokkan seperti menu samping; angka peringatan diambil dari menu samping
+    const grup = [[]]; MENU[p].forEach(x => x[0] === '-' ? grup.push([]) : grup[grup.length - 1].push(x));
+    const petak = x => { const c = $('[data-cnt="' + x[0] + '"]'), n = c && !c.classList.contains('hide') ? c.textContent : '';
+      return '<button class="mtile' + (App._nama === x[0] ? ' on' : '') + '" data-n="' + x[0] + '"><span class="mi">' + ic(x[2]) + '</span><span class="ml">' + esc(x[1]) + '</span>' + (n ? '<b class="mcnt">' + esc(n) + '</b>' : '') + '</button>'; };
     const m = UI.modal({
       judul: 'Menu', laci: true,
-      isi: '<div class="stack" style="gap:6px">' + MENU[p].filter(x => x[0] !== '-').map(x => '<button class="nav-item' + (App._nama === x[0] ? ' on' : '') + '" data-n="' + x[0] + '">' + ic(x[2]) + '<span>' + esc(x[1]) + '</span></button>').join('') +
-        '<div class="nav-sep"></div><button class="nav-item" data-o>' + ic('logout') + '<span>Keluar</span></button></div>'
+      isi: grup.filter(g => g.length).map((g, i) => (i ? '<div class="mjudul">Lainnya</div>' : '') + '<div class="mgrid">' + g.map(petak).join('') + '</div>').join('') +
+        '<button class="btn block mkeluar" data-o>' + ic('logout') + 'Keluar</button>'
     });
     $$('[data-n]', m.el).forEach(b => b.onclick = () => { m.tutup(); setTimeout(() => App.pergi(b.dataset.n), 10); });
     $('[data-o]', m.el).onclick = () => { m.tutup(); App.keluar(); };

@@ -44,7 +44,7 @@ const App = {
       Outbox.isiPool().catch(() => { });
       Outbox.kirimSemua();
       const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
-      idle(() => { API.swr('dash.ringkas', {}, d => App.gambarBell(d)).catch(() => { }); API.swr('hutang.ringkasan', {}, () => { }).catch(() => { }); });
+      idle(() => { API.swr('dash.ringkas', Hal.dashboard ? Hal.dashboard.param() : {}, d => App.gambarBell(d)).catch(() => { }); API.swr('hutang.ringkasan', {}, () => { }).catch(() => { }); });
     } else {
       App.pasangShell(); App.rute();
       if (App.sesi.me.wajib_ganti) App.gantiSandi(true);
@@ -392,7 +392,7 @@ const App = {
   },
   panelPengingat() {
     const m = UI.modal({ judul: 'Pengingat hari ini', laci: true, isi: UI.skel(4) });
-    API.swr('dash.ringkas', {}, d => {
+    API.swr('dash.ringkas', Hal.dashboard.param(), d => {
       const tp = d.piutangTempo || [], sm = d.stokMenipis || [], th = d.hutangTempo || [];
       m.body.innerHTML = (!tp.length && !sm.length && !th.length) ? UI.kosong('Tidak ada pengingat. Semua aman 👍', 'check') :
         (tp.length ? '<div class="card-title">' + ic('wallet') + 'Piutang jatuh tempo</div><div class="list">' + tp.map(x => '<div class="li click" data-p="' + esc(x.id_pihak) + '"><div class="grow"><div class="ttl">' + esc(x.nama) + '</div><div class="meta">' + esc(x.id) + ' · ' + (x.terlambat > 0 ? 'terlambat ' + x.terlambat + ' hari' : 'jatuh tempo hari ini') + '</div></div><b class="num">' + F.rp(x.sisa) + '</b></div>').join('') + '</div>' : '') +

@@ -321,6 +321,10 @@ const Tabel = {
 
 /* ---------- Grafik SVG ringan (tanpa pustaka, render <5 ms) ---------- */
 const Grafik = {
+  /**
+   * Batang + garis. Arahkan kursor, ketuk, atau tekan panah kiri/kanan untuk melihat angka satu kolom.
+   * o.tip: judul kotak angka per kolom (bawaan: label sumbu). o.info(i): baris tambahan (mis. "5 nota").
+   */
   batang(el, o) {
     const W = el.clientWidth || 600, H = o.tinggi || 220, pl = 46, pb = 26, pt = 10, pr = 8;
     const n = o.label.length; if (!n) { el.innerHTML = UI.kosong('Belum ada data', 'chart'); return; }
@@ -328,25 +332,57 @@ const Grafik = {
     const maks = Math.max(1, ...semua.map(v => num(v))), min = Math.min(0, ...semua.map(v => num(v)));
     const rentang = maks - min || 1, gw = (W - pl - pr) / n, y = v => pt + (H - pt - pb) * (1 - (num(v) - min) / rentang);
     const bw = Math.max(2, Math.min(28, gw * .62 / o.seri.length));
-    let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block;overflow:visible">';
+    let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" tabindex="0" role="img" aria-label="Grafik. Ketuk batang atau tekan panah kiri dan kanan untuk melihat angka." style="display:block;overflow:visible">';
     for (let i = 0; i <= 4; i++) { const v = min + rentang * i / 4, yy = y(v); s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--line)" stroke-dasharray="' + (i ? '3 4' : '0') + '"/><text x="' + (pl - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="10.5" fill="var(--muted)">' + F.rpS(v) + '</text>'; }
+    s += '<rect data-sorot x="0" y="' + pt + '" width="0" height="' + (H - pt - pb) + '" rx="6" fill="var(--primary-soft)" opacity="0"/>';
     const loncat = Math.ceil(n / Math.max(1, Math.floor((W - pl) / 52)));
     o.label.forEach((l, i) => {
       const x0 = pl + gw * i + gw / 2;
       o.seri.forEach((sr, j) => {
         const v = num(sr.data[i]), x = x0 - (bw * o.seri.length) / 2 + bw * j, y1 = y(Math.max(0, v)), y2 = y(Math.min(0, v));
-        s += '<rect x="' + x + '" y="' + y1 + '" width="' + (bw - 1) + '" height="' + Math.max(1, y2 - y1) + '" rx="' + Math.min(5, bw / 3) + '" fill="' + sr.warna + '"><title>' + esc(l) + ' · ' + esc(sr.nama) + ': ' + F.rp(v) + '</title></rect>';
+        s += '<rect x="' + x + '" y="' + y1 + '" width="' + (bw - 1) + '" height="' + Math.max(1, y2 - y1) + '" rx="' + Math.min(5, bw / 3) + '" fill="' + sr.warna + '"/>';
       });
       if (i % loncat === 0) s += '<text x="' + x0 + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10.5" fill="var(--muted)">' + esc(l) + '</text>';
     });
     if (o.garis) {
       const pts = o.garis.data.map((v, i) => (pl + gw * i + gw / 2) + ',' + y(v)).join(' ');
       s += '<polyline points="' + pts + '" fill="none" stroke="' + o.garis.warna + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
-      o.garis.data.forEach((v, i) => { s += '<circle cx="' + (pl + gw * i + gw / 2) + '" cy="' + y(v) + '" r="' + (n > 40 ? 0 : 2.6) + '" fill="' + o.garis.warna + '"><title>' + esc(o.label[i]) + ' · ' + esc(o.garis.nama) + ': ' + F.rp(v) + '</title></circle>'; });
+      o.garis.data.forEach((v, i) => { s += '<circle cx="' + (pl + gw * i + gw / 2) + '" cy="' + y(v) + '" r="' + (n > 40 ? 0 : 2.6) + '" fill="' + o.garis.warna + '"/>'; });
     }
     s += '</svg>';
     const leg = o.seri.map(x => [x.nama, x.warna]).concat(o.garis ? [[o.garis.nama, o.garis.warna]] : []);
-    el.innerHTML = s + '<div class="row wrap small muted" style="gap:14px;margin-top:6px">' + leg.map(([n2, w]) => '<span class="row gap-s"><i style="width:10px;height:10px;border-radius:3px;background:' + w + ';display:inline-block"></i>' + esc(n2) + '</span>').join('') + '</div>';
+    el.innerHTML = '<div class="gwrap">' + s + '<div class="gtip hide" aria-live="polite"></div></div><div class="row wrap small muted" style="gap:14px;margin-top:6px">' + leg.map(([n2, w]) => '<span class="row gap-s"><i style="width:10px;height:10px;border-radius:3px;background:' + w + ';display:inline-block"></i>' + esc(n2) + '</span>').join('') + '</div>';
+    Grafik._tunjuk(el, o, { W, pl, pt, gw, n });
+  },
+  /** Kotak angka untuk satu kolom grafik batang (mouse: arahkan; HP: ketuk, ketuk lagi untuk menutup; keyboard: panah) */
+  _tunjuk(el, o, g) {
+    const wrap = $('.gwrap', el), svg = $('svg', wrap), tip = $('.gtip', wrap), sorot = $('[data-sorot]', svg);
+    let aktif = -1;
+    const baris = (w, nama, v) => '<div class="gt-r"><i style="background:' + w + '"></i><span>' + esc(nama) + '</span><b>' + F.rp(v) + '</b></div>';
+    const kolom = cx => { const b = svg.getBoundingClientRect(), x = (cx - b.left) * (g.W / (b.width || g.W)); return Math.max(0, Math.min(g.n - 1, Math.floor((x - g.pl) / g.gw))); };
+    const tampil = i => {
+      aktif = i;
+      sorot.setAttribute('x', g.pl + g.gw * i + 1); sorot.setAttribute('width', Math.max(2, g.gw - 2)); sorot.setAttribute('opacity', '1');
+      tip.innerHTML = '<div class="gt-j">' + esc((o.tip || o.label)[i]) + '</div>' + o.seri.map(sr => baris(sr.warna, sr.nama, sr.data[i])).join('') +
+        (o.garis ? baris(o.garis.warna, o.garis.nama, o.garis.data[i]) : '') + (o.info ? '<div class="gt-x">' + o.info(i) + '</div>' : '');
+      tip.classList.remove('hide');
+      const skala = (svg.getBoundingClientRect().width || g.W) / g.W, cx = (g.pl + g.gw * i + g.gw / 2) * skala, lebar = wrap.clientWidth, tw = tip.offsetWidth, jarak = g.gw * skala / 2 + 8;
+      let kiri = cx + jarak;
+      if (kiri + tw > lebar) kiri = cx - jarak - tw;
+      if (kiri < 0) kiri = Math.max(0, Math.min(lebar - tw, cx - tw / 2));
+      tip.style.left = kiri + 'px'; tip.style.top = g.pt * skala + 'px';
+    };
+    const tutup = () => { aktif = -1; tip.classList.add('hide'); sorot.setAttribute('opacity', '0'); };
+    svg.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { const i = kolom(e.clientX); if (i !== aktif) tampil(i); } });
+    svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && document.activeElement !== svg) tutup(); });
+    svg.addEventListener('click', e => { const i = kolom(e.clientX); if (e.pointerType && e.pointerType !== 'mouse' && i === aktif) tutup(); else tampil(i); });
+    svg.addEventListener('keydown', e => {
+      if (e.key === 'Escape') return tutup();
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      tampil(aktif < 0 ? (e.key === 'ArrowLeft' ? g.n - 1 : 0) : Math.max(0, Math.min(g.n - 1, aktif + (e.key === 'ArrowRight' ? 1 : -1))));
+    });
+    svg.addEventListener('blur', tutup);
   },
   donat(el, data, o = {}) {
     const tot = data.reduce((s, d) => s + Math.max(0, num(d.v)), 0);

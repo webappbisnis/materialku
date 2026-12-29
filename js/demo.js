@@ -2,7 +2,7 @@
    Aktif bila window.GAS_URL kosong atau pengguna menekan "Coba mode demo". Data tersimpan di localStorage perangkat ini. */
 'use strict';
 const Demo = (() => {
-  const K = 'demo_db_v2';
+  const K = 'demo_db_v3';
   let db = null;
   const salah = (m, code) => { const e = new Error(m); e.code = code || ''; return e; };
   const PUBLIK = ['auth.login', 'auth.config', 'auth.google', 'akses.redeem', 'nota.verify', 'kwitansi.verify'];
@@ -48,7 +48,7 @@ const Demo = (() => {
       ['Alat', 'Cangkul baja', 'Bima', 'buah', 52000, 68000, 65000, 63000, 4, 'K1'], ['Alat', 'Ember cor hitam', '', 'buah', 9000, 14000, 13000, 12500, 10, 'K1'], ['Alat', 'Meteran 5m', 'Krisbow', 'buah', 28000, 39000, 37000, 36000, 5, 'K2']
     ];
     const now = sekarangStr(), d = { fotoDemo: 1, ver: { kat: 1, kon: 1, stok: 1 }, seq: { NJ: 0, PB: 0, PW: 0, SJ: 0, KW: 0 } };
-    d.barang = B.map((x, i) => ({ id: 'B' + pad(i + 1, 4), kode: 'BRG-' + pad(i + 1, 5), barcode: '899' + pad(1000000 + i * 7919, 10), nama: x[1], kategori: x[0], merek: x[2], satuan: x[3], hpp: x[4], harga_beli: x[4], harga_ecer: x[5], harga_tukang: x[6], harga_proyek: x[7], stok_min: x[8], rak: x[9], foto: '#demo', diubah: now, aktif: 1, stok: 0, _awal: x[3] === 'biji' ? 60000 : x[3] === 'm3' ? 160 : Math.max(x[8] * 10, 450) }));
+    d.barang = B.map((x, i) => ({ id: 'B' + pad(i + 1, 4), kode: 'BRG-' + pad(i + 1, 5), barcode: '899' + pad(1000000 + i * 7919, 10), nama: x[1], kategori: x[0], merek: x[2], satuan: x[3], hpp: x[4], harga_beli: x[4], harga_ecer: x[5], harga_tukang: x[6], harga_proyek: x[7], stok_min: x[8], rak: x[9], foto: '#demo', diubah: now, aktif: 1, stok: 0, _awal: x[3] === 'biji' ? 100000 : x[3] === 'm3' ? 260 : Math.max(x[8] * 16, 720) }));
     const bi = n => d.barang.find(b => b.nama === n).id;
     d.satuan = [
       { id: 'S1', id_barang: bi('Besi beton 10mm SNI'), satuan: 'ikat', isi: 10, harga_ecer: 715000, harga_tukang: 690000, harga_proyek: 675000 },
@@ -63,14 +63,14 @@ const Demo = (() => {
       .map((x, i) => ({ id: 'S' + pad(i + 1, 4), nama: x[0], kontak: x[1], no_hp: x[2], alamat: x[3], saldo: 0, catatan: '', aktif: 1, dibuat: now }));
     Object.assign(d, { penjualan: [], pembelian: [], pembayaran: [], pengeluaran: [], mutasi: [], tutup: [], kirim: [], penawaran: [], tpl: [], pengaturan: Object.assign({}, SET_DEF) });
     db = d;
-    d.barang.forEach(b => { mutasi(b, 'STOK_AWAL', b._awal, 0, 'AWAL', tambahHari(hariIni(), -30) + ' 07:00:00', 'Pak Owner', 'Stok awal'); delete b._awal; });
-    // Riwayat 30 hari
-    for (let h = 29; h >= 0; h--) {
+    d.barang.forEach(b => { mutasi(b, 'STOK_AWAL', b._awal, 0, 'AWAL', tambahHari(hariIni(), -90) + ' 07:00:00', 'Pak Owner', 'Stok awal'); delete b._awal; });
+    // Riwayat 90 hari (agar pilihan 3 bulan di Beranda terisi)
+    for (let h = 89; h >= 0; h--) {
       const t = tambahHari(hariIni(), -h), n = h === 0 ? 5 : 4 + Math.floor(r() * 9);
       if (h % 6 === 3) {
         const sup = pilih(d.supplier), items = [1, 2, 3].map(() => pilih(d.barang)).filter((b, i, a) => a.indexOf(b) === i).map(b => ({ id_barang: b.id, nama: b.nama, satuan: b.satuan, isi: 1, qty: b.satuan === 'biji' ? 3000 : b.satuan === 'm3' ? 10 : 30 + Math.floor(r() * 50), harga: b.harga_beli }));
         const tot = items.reduce((a, i) => a + i.qty * i.harga, 0);
-        simpanBeli({ tanggal: t, no_faktur: 'INV/' + t.replace(/-/g, '') + '/' + Math.floor(r() * 900 + 100), id_supplier: sup.id, items, dibayar: r() < .5 ? tot : Math.round(tot * .4 / 1000) * 1000, metode: 'TRANSFER', catatan: '' }, t + ' 09:15:00');
+        simpanBeli({ tanggal: t, no_faktur: 'INV/' + t.replace(/-/g, '') + '/' + Math.floor(r() * 900 + 100), id_supplier: sup.id, items, dibayar: h >= 30 || r() < .5 ? tot : Math.round(tot * .4 / 1000) * 1000, metode: 'TRANSFER', catatan: '' }, t + ' 09:15:00');
       }
       for (let k = 0; k < n; k++) {
         const pel = r() < .45 ? pilih(d.pelanggan) : null, tipe = pel ? ({ TUKANG: 'TUKANG', PROYEK: 'PROYEK' }[pel.tipe] || 'ECER') : 'ECER';
@@ -78,12 +78,12 @@ const Demo = (() => {
           const q = b.satuan === 'biji' ? 100 * (1 + Math.floor(r() * 10)) : b.satuan === 'm3' ? 1 + Math.floor(r() * 3) : 1 + Math.floor(r() * (pel && pel.tipe === 'PROYEK' ? 40 : 10));
           return { id_barang: b.id, nama: b.nama, satuan: b.satuan, isi: 1, qty: q, harga: hargaTipe(b, tipe), diskon: 0 };
         });
-        const sub = items.reduce((a, i) => a + i.qty * i.harga, 0), hut = pel && r() < .35, met = hut ? 'HUTANG' : pilih(['TUNAI', 'TUNAI', 'TUNAI', 'TRANSFER', 'QRIS']);
+        const sub = items.reduce((a, i) => a + i.qty * i.harga, 0), hut = pel && h < 30 && r() < .35, met = hut ? 'HUTANG' : pilih(['TUNAI', 'TUNAI', 'TUNAI', 'TRANSFER', 'QRIS']);
         const jam = pad(8 + Math.floor(r() * 9), 2) + ':' + pad(Math.floor(r() * 60), 2) + ':' + pad(Math.floor(r() * 60), 2);
         simpanNota({ id: 'NJ-' + pad(++d.seq.NJ, 6), tanggal: t, waktu: t + ' ' + jam, id_pelanggan: pel ? pel.id : '', nama_pelanggan: pel ? pel.nama : 'Umum', tipe_harga: tipe, items, diskon: sub > 2000000 && r() < .3 ? 10000 : 0, ongkir: pel && pel.tipe === 'PROYEK' && r() < .5 ? 50000 : 0, dibayar: hut ? (r() < .4 ? Math.round(sub * .3 / 1000) * 1000 : 0) : sub + 999999, metode: met, catatan: '' }, { nama: 'Pak Owner' });
       }
       if (h % 7 === 1) tambahKeluar({ tanggal: t, kategori: 'Gaji karyawan', jumlah: 700000, metode: 'TUNAI', catatan: 'Gaji mingguan 2 kuli angkut' });
-      if (h === 20) tambahKeluar({ tanggal: t, kategori: 'Listrik & air', jumlah: 485000, metode: 'TRANSFER', catatan: 'Token listrik & PDAM' });
+      if (h % 30 === 20) tambahKeluar({ tanggal: t, kategori: 'Listrik & air', jumlah: 485000, metode: 'TRANSFER', catatan: 'Token listrik & PDAM' });
       if (h % 5 === 2) tambahKeluar({ tanggal: t, kategori: 'Transport & BBM', jumlah: 150000 + Math.floor(r() * 4) * 25000, metode: 'TUNAI', catatan: 'Solar truk antar' });
       if (h % 4 === 0 && h > 0) { const p = d.pelanggan.find(x => x.saldo > 0); if (p) bayar('PIUTANG', p.id, { jumlah: Math.min(p.saldo, Math.round(p.saldo * .5 / 1000) * 1000 || p.saldo), metode: 'TUNAI' }, t, { nama: 'Pak Owner' }); }
     }
@@ -428,11 +428,18 @@ const Demo = (() => {
     'kirim.list'() { return db.kirim.slice().reverse(); },
     'kirim.simpan'(p) { const d = p.kirim || {}; if (!String(d.alamat || '').trim()) throw salah('Isi alamat pengiriman.'); let k = d.id ? db.kirim.find(x => x.id === d.id) : null; if (!k) { k = { id: 'SJ-' + pad(++db.seq.SJ, 6), dibuat: sekarangStr() }; db.kirim.push(k); } Object.assign(k, d, { id: k.id, ongkir: num(d.ongkir), status: d.status || 'DIJADWALKAN' }); return k; },
     'kirim.status'(p) { const k = db.kirim.find(x => x.id === p.id); if (!k) throw salah('Pengiriman tidak ditemukan.'); k.status = p.status; return k; },
-    'dash.ringkas'() {
-      const h = hariIni(), tr = hari(tambahHari(h, -29), h), t30 = jumlah(tr), bm = db.barang.filter(b => b.aktif);
+    'dash.ringkas'(p) {
+      const h = hariIni(), pakai = /^\d{4}-\d{2}-\d{2}$/.test(p.dari || '') && /^\d{4}-\d{2}-\d{2}$/.test(p.sampai || '');
+      const r = pakai ? rentang(p) : { dari: tambahHari(h, -29), sampai: h }, n = selisih(r.dari, r.sampai) + 1;
+      const tr = hari(r.dari, r.sampai), tot = jumlah(tr), bm = db.barang.filter(b => b.aktif);
       const menipis = bm.filter(b => b.stok <= 0 || (b.stok_min > 0 && b.stok <= b.stok_min)).sort((a, b) => a.stok / (a.stok_min || 1) - b.stok / (b.stok_min || 1));
       const hs = R['hutang.ringkasan']();
-      return { hari: tr[29], kemarin: tr[28], total30: t30, tren: tr.map(x => ({ t: x.tanggal, o: x.omzet, l: x.laba, k: x.pengeluaran, n: x.nota })), metode: { tunai: t30.tunai, nontunai: t30.nontunai, piutang: t30.piutang_baru }, terlaris: terjual(tambahHari(h, -29), h).slice(0, 10), stokMenipis: menipis.slice(0, 20).map(b => ({ id: b.id, nama: b.nama, stok: b.stok, stok_min: b.stok_min, satuan: b.satuan })), jumlahMenipis: menipis.length, jumlahBarang: bm.length, nilaiStok: bm.reduce((s, b) => s + Math.max(0, b.stok) * b.hpp, 0), piutangTempo: hs.tempo_piutang, hutangTempo: hs.tempo_hutang, totalPiutang: hs.total_piutang, totalHutang: hs.total_hutang, kirim: db.kirim.filter(k => k.status === 'DIJADWALKAN' || k.status === 'DIKIRIM') };
+      const out = { hari: rekap(h), kemarin: rekap(tambahHari(h, -1)), total30: tot, tren: tr.map(x => ({ t: x.tanggal, o: x.omzet, l: x.laba, k: x.pengeluaran, n: x.nota })), metode: { tunai: tot.tunai, nontunai: tot.nontunai, piutang: tot.piutang_baru }, terlaris: terjual(r.dari, r.sampai).slice(0, 10), stokMenipis: menipis.slice(0, 20).map(b => ({ id: b.id, nama: b.nama, stok: b.stok, stok_min: b.stok_min, satuan: b.satuan })), jumlahMenipis: menipis.length, jumlahBarang: bm.length, nilaiStok: bm.reduce((s, b) => s + Math.max(0, b.stok) * b.hpp, 0), piutangTempo: hs.tempo_piutang, hutangTempo: hs.tempo_hutang, totalPiutang: hs.total_piutang, totalHutang: hs.total_hutang, kirim: db.kirim.filter(k => k.status === 'DIJADWALKAN' || k.status === 'DIKIRIM') };
+      if (!pakai) return out;
+      const jam = n === 1 ? Array.from({ length: 24 }, () => ({ o: 0, l: 0, n: 0 })) : null;
+      if (jam) db.penjualan.forEach(x => { if (x.status === 'BATAL' || tgl(x.tanggal) !== r.dari) return; const j = +String(x.waktu).slice(11, 13); if (j >= 0 && j < 24) { jam[j].o += x.total; jam[j].l += x.laba; jam[j].n++; } });
+      delete out.total30;
+      return Object.assign(out, { rentang: { dari: r.dari, sampai: r.sampai, hari: n }, ringkas: tot, banding: jumlah(hari(tambahHari(r.dari, -n), tambahHari(r.dari, -1))), jam });
     },
     'lap.penjualan'(p) {
       const r = rentang(p), rows = db.penjualan.filter(n => tgl(n.tanggal) >= r.dari && tgl(n.tanggal) <= r.sampai), s = { nota: 0, omzet: 0, laba: 0, diskon: 0, ongkir: 0, dibayar: 0, sisa: 0, batal: 0 }, pm = {}, ph = {};

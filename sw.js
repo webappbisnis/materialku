@@ -1,13 +1,13 @@
 /* MaterialKu — service worker.
    Shell aplikasi: cache-first (instan, bisa dibuka tanpa sinyal). API Apps Script: selalu lewat jaringan (tidak pernah di-cache).
    Pustaka CDN & font: stale-while-revalidate. Naikkan VERSI setiap rilis agar perangkat memuat berkas baru. */
-const VERSI = 'mk-1.1.4';
+const VERSI = 'mk-1.2.1';
 const SHELL = [
-  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=1.1.4',
-  'js/config.js?v=1.1.4', 'js/core.js?v=1.1.4', 'js/api.js?v=1.1.4', 'js/struk.js?v=1.1.4', 'js/demo-foto.js?v=1.1.4', 'js/demo.js?v=1.1.4', 'js/app.js?v=1.1.4', 'js/export.js?v=1.1.4',
-  'js/pages/dashboard.js?v=1.1.4', 'js/pages/kasir.js?v=1.1.4', 'js/pages/penjualan.js?v=1.1.4', 'js/pages/barang.js?v=1.1.4', 'js/pages/pembelian.js?v=1.1.4',
-  'js/pages/hutang.js?v=1.1.4', 'js/pages/kontak.js?v=1.1.4', 'js/pages/keuangan.js?v=1.1.4', 'js/pages/laporan.js?v=1.1.4', 'js/pages/langganan.js?v=1.1.4',
-  'js/pages/pengaturan.js?v=1.1.4', 'js/pages/sa.js?v=1.1.4',
+  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=1.2.1',
+  'js/config.js?v=1.2.1', 'js/core.js?v=1.2.1', 'js/api.js?v=1.2.1', 'js/struk.js?v=1.2.1', 'js/demo-foto.js?v=1.2.1', 'js/demo.js?v=1.2.1', 'js/app.js?v=1.2.1', 'js/export.js?v=1.2.1',
+  'js/pages/dashboard.js?v=1.2.1', 'js/pages/kasir.js?v=1.2.1', 'js/pages/penjualan.js?v=1.2.1', 'js/pages/barang.js?v=1.2.1', 'js/pages/pembelian.js?v=1.2.1',
+  'js/pages/hutang.js?v=1.2.1', 'js/pages/kontak.js?v=1.2.1', 'js/pages/keuangan.js?v=1.2.1', 'js/pages/laporan.js?v=1.2.1', 'js/pages/langganan.js?v=1.2.1',
+  'js/pages/pengaturan.js?v=1.2.1', 'js/pages/sa.js?v=1.2.1',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'
 ];
 
@@ -31,6 +31,8 @@ self.addEventListener('fetch', e => {
       e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSI).then(x => x.put(req, c)); return r; }).catch(() => caches.match(req, { ignoreSearch: true })));
       return;
     }
+    // Halaman kebijakan privasi: selalu dari jaringan (bukan shell aplikasi)
+    if (url.pathname.endsWith('/privasi.html')) return;
     // Navigasi halaman: shell dari cache
     if (req.mode === 'navigate') {
       e.respondWith(caches.match(url.pathname.endsWith('verifikasi.html') ? 'verifikasi.html' : 'index.html').then(r => r || fetch(req)).catch(() => fetch(req)));

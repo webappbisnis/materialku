@@ -5,7 +5,12 @@ const Demo = (() => {
   const K = 'demo_db_v2';
   let db = null;
   const salah = (m, code) => { const e = new Error(m); e.code = code || ''; return e; };
-  const PUBLIK = ['auth.login', 'nota.verify', 'kwitansi.verify'];
+  const PUBLIK = ['auth.login', 'auth.config', 'auth.google', 'akses.redeem', 'nota.verify', 'kwitansi.verify'];
+  const KODE_DEMO = 'DEMO2026';  // MK-DEMO-2026: kode contoh yang bisa dipakai berulang di mode demo
+  const normKode = s => { let k = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length === 10 && k.startsWith('MK')) k = k.slice(2); return k; };
+  const teksKode = n => 'MK-' + n.slice(0, 4) + '-' + n.slice(4);
+  const hp08d = s => { let d = String(s || '').replace(/\D/g, ''); if (d.startsWith('62')) d = '0' + d.slice(2); else if (d.startsWith('8')) d = '0' + d; return d; };
+  const labelKode = k => k.jenis === 'SELAMANYA' ? 'selamanya' : k.hari + ' hari';
   const BOLEH_HABIS = /^(langganan\.|auth\.|toko\.pengaturan)/;
   const BACA = /^(boot|auth\.me|dash\.|lap\.|katalog\.get|kontak\.get|stok\.(peta|kartu)|toko\.pengaturan|struk\.(get|riwayat)|langganan\.(saya|kwitansi)|hutang\.|kasir\.(ringkasan|riwayat)|sa\.(dashboard|setting\.get|tagihan\.(list|pending)|potongan\.list|user\.list|toko\.list|notif\.list))|\.(list|detail)$/;
   const NOTA_LIST = ['id', 'tanggal', 'waktu', 'user', 'id_pelanggan', 'nama_pelanggan', 'jml_item', 'subtotal', 'diskon', 'ongkir', 'total', 'laba', 'dibayar', 'sisa', 'metode', 'status_bayar', 'jatuh_tempo', 'status', 'kirim'];
@@ -90,17 +95,17 @@ const Demo = (() => {
     kirim.forEach((n, i) => { n.kirim = 1; d.kirim.push({ id: 'SJ-' + pad(++d.seq.SJ, 6), id_nota: n.id, tanggal: hariIni(), penerima: n.nama_pelanggan, no_hp: '', alamat: (d.pelanggan.find(p => p.id === n.id_pelanggan) || {}).alamat || 'Lokasi proyek', sopir: 'Joko', armada: 'Colt Diesel F 8123 AB', ongkir: n.ongkir, status: i ? 'DIKIRIM' : 'DIJADWALKAN', catatan: '', dibuat: now }); });
     d.penawaran.push({ id: 'PW-' + pad(++d.seq.PW, 5), tanggal: tambahHari(hariIni(), -1), id_pelanggan: 'P0002', nama_pelanggan: 'CV Bangun Jaya Abadi', tipe_harga: 'PROYEK', total: 18640000, berlaku_sampai: tambahHari(hariIni(), 6), status: 'AKTIF', isi: { items: [{ id_barang: 'B0004', nama: 'Besi beton 10mm SNI', satuan: 'batang', isi: 1, qty: 200, harga: 68500, diskon: 0 }, { id_barang: 'B0001', nama: 'Semen Tiga Roda 50kg', satuan: 'sak', isi: 1, qty: 75, harga: 65500, diskon: 0 }], diskon: 0, ongkir: 150000 }, user: 'Pak Owner', dibuat: now });
     // Super admin & langganan
-    d.users = [{ id_user: 'U001', username: 'demo', pass: 'demo123', nama: 'Pak Owner', peran: 'OWNER', id_toko: 'TDEMO', no_hp: '081234567890', email: '', aktif: true, wajib_ganti: false, dibuat: now, login_terakhir: '' },
+    d.users = [{ id_user: 'U001', username: 'demo', pass: 'demo123', nama: 'Pak Owner', peran: 'OWNER', id_toko: 'TDEMO', no_hp: '081234567890', email: 'pemilik.demo@gmail.com', aktif: true, wajib_ganti: false, dibuat: now, login_terakhir: '' },
       { id_user: 'U000', username: 'admin', pass: 'admin123', nama: 'Super Admin', peran: 'SUPERADMIN', id_toko: '', no_hp: '081200001111', email: '', aktif: true, wajib_ganti: false, dibuat: now, login_terakhir: '' }];
-    d.toko = [{ id_toko: 'TDEMO', kode: 'TBMAJU', nama: 'TB Maju Jaya', pemilik: 'Pak Owner', no_hp: '081234567890', email: '', alamat: SET_DEF.alamat, status: 'UJI_COBA', aktif_sampai: tambahHari(hariIni(), 5), harga_bulanan: 100000, catatan: 'Toko uji coba', dibuat: tambahHari(hariIni(), -25), terakhir_aktif: now },
-      { id_toko: 'T0002', kode: 'TBSUMBER', nama: 'TB Sumber Rejeki', pemilik: 'Bu Ani', no_hp: '081277778888', email: '', alamat: 'Depok', status: 'AKTIF', aktif_sampai: tambahHari(hariIni(), 40), harga_bulanan: 100000, catatan: '', dibuat: tambahHari(hariIni(), -90), terakhir_aktif: tambahHari(hariIni(), -1) + ' 17:02:11' },
-      { id_toko: 'T0003', kode: 'TBBAROKAH', nama: 'TB Barokah', pemilik: 'Pak Haji Umar', no_hp: '081299990000', email: '', alamat: 'Citeureup', status: 'AKTIF', aktif_sampai: tambahHari(hariIni(), -2), harga_bulanan: 85000, catatan: 'Diskon langganan tahunan', dibuat: tambahHari(hariIni(), -200), terakhir_aktif: tambahHari(hariIni(), -2) + ' 10:44:00' }];
+    d.toko = [{ id_toko: 'TDEMO', kode: 'TBMAJU', nama: 'TB Maju Jaya', pemilik: 'Pak Owner', no_hp: '081234567890', email: '', alamat: SET_DEF.alamat, status: 'AKTIF', aktif_sampai: '', harga_bulanan: 100000, catatan: 'Aktivasi kode …DEMO', dibuat: tambahHari(hariIni(), -25), terakhir_aktif: now },
+      { id_toko: 'T0002', kode: 'TBSUMBER', nama: 'TB Sumber Rejeki', pemilik: 'Bu Ani', no_hp: '081277778888', email: '', alamat: 'Depok', status: 'AKTIF', aktif_sampai: '', harga_bulanan: 100000, catatan: '', dibuat: tambahHari(hariIni(), -90), terakhir_aktif: tambahHari(hariIni(), -1) + ' 17:02:11' },
+      { id_toko: 'T0003', kode: 'TBBAROKAH', nama: 'TB Barokah', pemilik: 'Pak Haji Umar', no_hp: '081299990000', email: '', alamat: 'Citeureup', status: 'AKTIF', aktif_sampai: '', harga_bulanan: 85000, catatan: '', dibuat: tambahHari(hariIni(), -200), terakhir_aktif: tambahHari(hariIni(), -2) + ' 10:44:00' }];
     const per = tambahHari(hariIni(), 20).slice(0, 7);
     d.tagihan = [{ id_tagihan: 'TG001', id_toko: 'TDEMO', jenis: 'BULANAN', periode: per, kode: per, nama_tagihan: 'Langganan MaterialKu ' + F.periode(per), jumlah_asal: 100000, potongan: 0, jumlah: 100000, alasan_potongan: '', status: 'BELUM_BAYAR', tgl_terbit: hariIni(), jatuh_tempo: tambahHari(hariIni(), 5), tgl_lunas: '', keterangan: '' },
       { id_tagihan: 'TG002', id_toko: 'T0003', jenis: 'BULANAN', periode: per, kode: per, nama_tagihan: 'Langganan MaterialKu ' + F.periode(per), jumlah_asal: 85000, potongan: 0, jumlah: 85000, alasan_potongan: '', status: 'MENUNGGU', tgl_terbit: tambahHari(hariIni(), -6), jatuh_tempo: tambahHari(hariIni(), -1), tgl_lunas: '', keterangan: '' }];
     d.bayarLg = [{ id_bayar: 'BL001', grup: 'BL001', id_tagihan: 'TG002', id_toko: 'T0003', jumlah: 85000, metode: 'TRANSFER', no_ref: '88213', status: 'MENUNGGU', tgl_bayar: hariIni() + ' 08:12:00', catatan: 'Transfer BRI', no_kwitansi: '', verified_by: '', verified_at: '' }];
     d.potongan = []; d.notif = [{ id: 'N1', kanal: 'WA', tujuan: '6281234567890', nama: 'Pak Owner', event: 'RINGKASAN_HARIAN', status: 'TERKIRIM', percobaan: 1, respon: '{"status":true}', dibuat: tambahHari(hariIni(), -1) + ' 21:00:04' }];
-    d.sistem = { NAMA_USAHA: 'MaterialKu', APP_URL: '', WA_ADMIN: '081200001111', REKENING: 'BCA 1234567890 a.n. Contoh Penjual\nBRI 0987654321 a.n. Contoh Penjual', HARGA_BULANAN: '100000', MASA_UJI_HARI: '30', MASA_TENGGANG_HARI: '3', HARI_JATUH_TEMPO: '5', TERBIT_OTOMATIS: '1', BACKUP_HARI: '14', NOTIF_WA_AKTIF: '1', NOTIF_EMAIL_AKTIF: '1', NOTIF_MATRIKS: '' };
+    d.sistem = { NAMA_USAHA: 'MaterialKu', APP_URL: '', WA_ADMIN: '081200001111', REKENING: 'BCA 1234567890 a.n. Contoh Penjual\nBRI 0987654321 a.n. Contoh Penjual', HARGA_BULANAN: '100000', MASA_UJI_HARI: '30', MASA_TENGGANG_HARI: '3', HARI_JATUH_TEMPO: '5', TERBIT_OTOMATIS: '0', LYNK_PRODUK: 'MaterialKu', BACKUP_HARI: '14', NOTIF_WA_AKTIF: '1', NOTIF_EMAIL_AKTIF: '1', NOTIF_MATRIKS: '' };
     d.kunciQr = 'demo-qr-' + Math.random().toString(36).slice(2);
     return d;
   }
@@ -203,12 +208,37 @@ const Demo = (() => {
     return { raw: out, olah };
   }
   function statusToko(t) {
+    // Tanpa tanggal akhir = lisensi selamanya (kode akses jual putus)
+    if (!t.aktif_sampai) return Object.assign({}, t, { status: t.status, status_dasar: t.status, sisa_hari: 999, tenggang_sampai: '', selamanya: t.status === 'AKTIF' });
     const h = hariIni(), teng = tambahHari(t.aktif_sampai, num(db.sistem.MASA_TENGGANG_HARI) || 3);
     const st = t.status === 'NONAKTIF' ? 'NONAKTIF' : h <= t.aktif_sampai ? t.status : h <= teng ? 'TENGGANG' : 'HABIS';
     return Object.assign({}, t, { status: st, status_dasar: t.status, sisa_hari: selisih(h, t.aktif_sampai), tenggang_sampai: teng });
   }
-  const publikToko = t => { const s = statusToko(t); return { id: s.id_toko, kode: s.kode, nama: s.nama, pemilik: s.pemilik, no_hp: s.no_hp, alamat: s.alamat, status: s.status, status_dasar: s.status_dasar, aktif_sampai: s.aktif_sampai, sisa_hari: s.sisa_hari, tenggang_sampai: s.tenggang_sampai, harga_bulanan: s.harga_bulanan }; };
-  const me = u => ({ id: u.id_user, username: u.username, nama: u.nama, peran: u.peran, id_toko: u.id_toko, no_hp: u.no_hp, wajib_ganti: !!u.wajib_ganti });
+  const publikToko = t => { const s = statusToko(t); return { id: s.id_toko, kode: s.kode, nama: s.nama, pemilik: s.pemilik, no_hp: s.no_hp, alamat: s.alamat, status: s.status, status_dasar: s.status_dasar, aktif_sampai: s.aktif_sampai, sisa_hari: s.sisa_hari, tenggang_sampai: s.tenggang_sampai, harga_bulanan: s.harga_bulanan, selamanya: !!s.selamanya }; };
+  const me = u => ({ id: u.id_user, username: u.username, nama: u.nama, peran: u.peran, email: u.email || '', id_toko: u.id_toko, no_hp: u.no_hp, wajib_ganti: !!u.wajib_ganti, sandi: !!u.pass });
+  const masuk = u => {
+    if (!u.aktif) throw salah('Akun dinonaktifkan. Hubungi admin.');
+    const t = u.id_toko ? db.toko.find(x => x.id_toko === u.id_toko) : null;
+    if (t && t.status === 'NONAKTIF') throw salah('Toko dinonaktifkan. Hubungi admin MaterialKu.');
+    u.login_terakhir = sekarangStr();
+    return { token: 'demo.' + u.id_user, me: me(u), toko: t ? publikToko(t) : null };
+  };
+  const pubKode = k => ({ id_kode: k.id_kode, ujung: k.ujung, jenis: k.jenis, hari: k.hari, label: labelKode(k), status: k.status, catatan: k.catatan, dibuat: k.dibuat, oleh: k.oleh, dipakai_email: k.dipakai_email, id_toko: k.id_toko, nama_toko: k.nama_toko, dipakai_at: k.dipakai_at, sumber: k.sumber || 'MANUAL', ref_order: k.ref_order || '', pembeli: k.pembeli || '', email_pembeli: k.email_pembeli || '', hp_pembeli: k.hp_pembeli || '', kirim: k.kirim || '' });
+  /** Kode baru (selalu selamanya). Di demo pengiriman WA/email hanya dicatat ke antrean notifikasi. */
+  const kodeBaru = (x, c) => {
+    const H = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let n;
+    do { n = Array.from({ length: 8 }, () => H[Math.floor(Math.random() * H.length)]).join(''); } while (db.kode.some(k => k.norm === n));
+    const k = { id_kode: id('KDA'), norm: n, ujung: n.slice(-4), jenis: 'SELAMANYA', hari: '', status: 'BARU', catatan: String(x.catatan || '').slice(0, 160), dibuat: sekarangStr(), oleh: x.oleh || (c && c.nama) || '', dipakai_email: '', id_toko: '', nama_toko: '', dipakai_at: '', sumber: x.sumber || 'MANUAL', ref_order: x.ref_order || '', pembeli: x.pembeli || '', email_pembeli: String(x.email || '').toLowerCase(), hp_pembeli: x.hp ? hp08d(x.hp) : '', kirim: '' };
+    if (x.kirim) {
+      const a = []; if (db.sistem.FONNTE && k.hp_pembeli) a.push('WA'); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k.email_pembeli)) a.push('Email');
+      k.kirim = a.join('+') || '-';
+      a.forEach(kn => db.notif.unshift({ id: id('N'), kanal: kn === 'WA' ? 'WA' : 'EMAIL', tujuan: kn === 'WA' ? hp62(k.hp_pembeli) : k.email_pembeli, nama: k.pembeli || 'Pembeli', event: 'KODE_PEMBELI', status: 'TERKIRIM', percobaan: 1, respon: 'demo', dibuat: sekarangStr() }));
+    }
+    db.kode.push(k);
+    return { k, kode: teksKode(n) };
+  };
+  const cariKode = s => { const n = normKode(s); const k = db.kode.find(x => x.norm === n); if (!k) throw salah('Kode akses tidak dikenal. Periksa lagi penulisannya (contoh: MK-ABCD-EFGH).'); if (k.status === 'TERPAKAI' && n !== KODE_DEMO) throw salah('Kode ini sudah dipakai untuk toko lain. Satu kode hanya untuk satu toko.'); if (k.status === 'BATAL') throw salah('Kode ini sudah dibatalkan. Hubungi penjual MaterialKu.'); return k; };
+  const pakaiKode = (k, email, t) => { if (k.norm === KODE_DEMO) return; Object.assign(k, { status: 'TERPAKAI', dipakai_email: email, id_toko: t.id_toko, nama_toko: t.nama, dipakai_at: sekarangStr() }); };
   const statusTg = t => t.status === 'BELUM_BAYAR' && t.jatuh_tempo < hariIni() ? 'TERLAMBAT' : t.status;
   const pubTg = t => Object.assign({}, t, { status: statusTg(t), nama_toko: (db.toko.find(x => x.id_toko === t.id_toko) || {}).nama || '' });
   const strukData = () => { const s = db.pengaturan, tpl = {}; db.tpl.filter(x => x.aktif).forEach(x => tpl[x.jenis] = x.isi); return { templates: tpl, printer: { lebar: num(s.lebar_struk) || 58, metode: s.metode_cetak, rangkap: num(s.rangkap) || 1, potong: s.potong_otomatis === '1', ultra: s.ultra_hemat === '1' }, bawaan: Object.keys(Struk.NAMA).map(j => ({ jenis: j, nama: Struk.NAMA[j] })) }; };
@@ -217,14 +247,82 @@ const Demo = (() => {
   /* ---------------- RUTE ---------------- */
   const R = {
     'auth.login'(p) {
-      const u = db.users.find(x => x.username === String(p.username || '').toLowerCase().trim());
-      if (!u || u.pass !== p.password) throw salah('Username atau sandi salah.', 'LOGIN');
-      if (!u.aktif) throw salah('Akun dinonaktifkan. Hubungi admin.');
-      const t = u.id_toko ? db.toko.find(x => x.id_toko === u.id_toko) : null;
-      if (t && t.status === 'NONAKTIF') throw salah('Toko dinonaktifkan. Hubungi admin MaterialKu.');
-      u.login_terakhir = sekarangStr();
-      return { token: 'demo.' + u.id_user, me: me(u), toko: t ? publikToko(t) : null };
+      const n = String(p.username || '').toLowerCase().trim();
+      const u = db.users.find(x => n.includes('@') ? String(x.email || '').toLowerCase() === n : x.username === n);
+      if (!u || u.pass !== p.password) throw salah('Email/username atau sandi salah.', 'LOGIN');
+      return masuk(u);
     },
+    'auth.config'() { return { google_client_id: '', link_beli: db.sistem.LINK_BELI || '', wa_admin: db.sistem.WA_ADMIN, nama_usaha: db.sistem.NAMA_USAHA }; },
+    /** Simulasi masuk Google: credential "demo:email" */
+    'auth.google'(p) {
+      const email = String(p.credential || '').replace(/^demo:/, '').toLowerCase().trim();
+      const u = db.users.find(x => String(x.email || '').toLowerCase() === email);
+      if (!u) {
+        const k = db.kode.filter(x => x.status === 'BARU' && x.email_pembeli === email).sort((a, b) => String(a.dibuat).localeCompare(String(b.dibuat)))[0];
+        if (k) return { klaim: 'demo|' + k.id_kode + '|' + email, email, nama: k.pembeli || '', no_hp: k.hp_pembeli || '' };
+        throw salah('Email ' + email + ' belum terdaftar di MaterialKu. Sudah membeli? Masuk dengan Google memakai email yang sama dengan email saat membeli, atau ketuk "Punya kode akses?" dan masukkan kode dari email pembelian.', 'BELUM_TERDAFTAR');
+      }
+      return masuk(u);
+    },
+    'akses.redeem'(p) {
+      const kl = p.klaim ? String(p.klaim).split('|') : null;
+      if (kl && (kl[0] !== 'demo' || !kl[1])) throw salah('Sesi aktivasi tidak sah. Ketuk Lanjutkan dengan Google lagi.');
+      const email = kl ? kl.slice(2).join('|') : String(p.email || '').toLowerCase().trim(), namaToko = String(p.nama_toko || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw salah('Tulis email yang benar, mis. nama@gmail.com.');
+      if (namaToko.length < 3) throw salah('Isi nama toko (minimal 3 huruf).');
+      if (db.users.some(u => String(u.email || '').toLowerCase() === email)) throw salah('Email ini sudah dipakai untuk toko lain. Masuk dengan Google memakai email ini, atau pakai email lain untuk toko baru.', 'TERDAFTAR');
+      const k = kl ? db.kode.find(x => x.id_kode === kl[1] && x.email_pembeli === email) : cariKode(p.kode);
+      if (kl && (!k || k.status !== 'BARU')) throw salah('Pembelian ini sudah dipakai untuk toko lain. Hubungi penjual MaterialKu.');
+      const t = { id_toko: id('T', 6), kode: namaToko.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), nama: namaToko, pemilik: p.nama || namaToko, no_hp: p.no_hp || '', email, alamat: '', status: 'AKTIF', aktif_sampai: '', harga_bulanan: num(db.sistem.HARGA_BULANAN), catatan: 'Aktivasi kode …' + k.ujung, dibuat: sekarangStr(), terakhir_aktif: '' };
+      db.toko.push(t);
+      let un = email.split('@')[0].replace(/[^a-z0-9._]/g, '').slice(0, 24); if (un.length < 4) un = (un + 'toko').slice(0, 8); while (db.users.some(u => u.username === un)) un = un.slice(0, 24) + Math.floor(100 + Math.random() * 900);
+      const u = { id_user: id('U'), username: un, pass: '', nama: p.nama || namaToko, peran: 'OWNER', id_toko: t.id_toko, no_hp: p.no_hp || '', email, aktif: true, wajib_ganti: false, dibuat: sekarangStr(), login_terakhir: '' };
+      db.users.push(u); pakaiKode(k, email, t);
+      return Object.assign(masuk(u), { baru: true });
+    },
+    'langganan.redeem'(p, c) {
+      const t = db.toko.find(x => x.id_toko === c.id_toko);
+      if (statusToko(t).selamanya) throw salah('Toko Anda sudah aktif selamanya. Kode ini bisa dipakai untuk toko lain.');
+      const k = cariKode(p.kode); let batal = 0;
+      if (k.jenis === 'SELAMANYA') { t.status = 'AKTIF'; t.aktif_sampai = ''; db.tagihan.forEach(x => { if (x.id_toko === t.id_toko && x.status === 'BELUM_BAYAR') { x.status = 'BATAL'; batal++; } }); }
+      else { t.status = 'AKTIF'; t.aktif_sampai = tambahHari(t.aktif_sampai > hariIni() ? t.aktif_sampai : hariIni(), num(k.hari)); }
+      pakaiKode(k, c.u.username, t);
+      const tk = publikToko(t);
+      return { toko: tk, tagihan_batal: batal, pesan: tk.selamanya ? 'Toko Anda sekarang aktif selamanya.' : 'Masa aktif diperpanjang sampai ' + F.tgl(tk.aktif_sampai) + '.' };
+    },
+    'sa.kode.list'() {
+      const rows = db.kode.map(pubKode).sort((a, b) => String(b.dibuat).localeCompare(String(a.dibuat))), h = { BARU: 0, TERPAKAI: 0, BATAL: 0, bulanIni: 0, lynk: 0 }, bln = hariIni().slice(0, 7);
+      const ps = new Set(); rows.forEach(r => { h[r.status]++; if (r.status === 'TERPAKAI' && String(r.dipakai_at).slice(0, 7) === bln) h.bulanIni++; if (r.sumber === 'LYNK' && String(r.dibuat).slice(0, 7) === bln) ps.add(String(r.ref_order).split('#')[0] || r.id_kode); }); h.lynk = ps.size;
+      return { kode: rows, hitung: h, app_url: db.sistem.APP_URL };
+    },
+    'sa.kode.buat'(p, c) {
+      if (p.hp && !/^08\d{8,12}$/.test(hp08d(p.hp))) throw salah('Nomor WA pembeli tidak valid. Contoh: 0812xxxxxxxx.');
+      if (p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) throw salah('Email pembeli tidak valid.');
+      const b = kodeBaru({ catatan: p.catatan, pembeli: p.nama, hp: p.hp, email: p.email, kirim: !!p.kirim }, c);
+      return { kode: [{ kode: b.kode, id_kode: b.k.id_kode, label: 'selamanya' }], jenis: 'SELAMANYA', label: 'selamanya', catatan: p.catatan || '', app_url: db.sistem.APP_URL, kirim: b.k.kirim };
+    },
+    'sa.kode.kirimUlang'(p, c) {
+      const o = db.kode.find(x => x.id_kode === p.id_kode); if (!o) throw salah('Kode tidak ditemukan.');
+      if (o.status !== 'BARU') throw salah('Hanya kode yang belum dipakai yang bisa dikirim ulang.');
+      const hp = p.hp !== undefined ? p.hp : o.hp_pembeli, email = p.email !== undefined ? p.email : o.email_pembeli;
+      if (!hp && !email) throw salah('Isi No. WA atau email pembeli dulu.');
+      o.status = 'BATAL';
+      const b = kodeBaru({ sumber: o.sumber, ref_order: o.ref_order, pembeli: p.nama || o.pembeli, hp, email, catatan: o.catatan, kirim: true }, c);
+      o.catatan = (o.catatan ? o.catatan + ' · ' : '') + 'diganti …' + b.k.ujung;
+      return { kode: b.kode, baris: pubKode(b.k), kirim: b.k.kirim, app_url: db.sistem.APP_URL };
+    },
+    'sa.lynk.info'() { const l = db.lynk; return { kunci: l.kunci, terakhir: l.terakhir || {}, produk: db.sistem.LYNK_PRODUK || '', fonnte: !!db.sistem.FONNTE, google: true, app_url: db.sistem.APP_URL, wa_admin: db.sistem.WA_ADMIN, email_sisa: 100 }; },
+    'sa.lynk.kunci'() { db.lynk.kunci = id('', 32).toLowerCase().padEnd(32, 'x'); return R['sa.lynk.info'](); },
+    /** Mode demo: tiru pesanan Lynk yang sudah dibayar (di aplikasi asli ini dikirim Lynk ke URL webhook) */
+    'sa.demo.lynk'() {
+      const nama = ['Pak Darmawan', 'Bu Sri Wahyuni', 'Pak Joko Santoso', 'Bu Lestari', 'Pak Agus Salim', 'Pak Rudi Hartono'][Math.floor(Math.random() * 6)];
+      const email = nama.toLowerCase().replace(/^(pak|bu) /, '').replace(/[^a-z]+/g, '.') + Math.floor(10 + Math.random() * 89) + '@gmail.com';
+      const order = (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 32);   // refId format Lynk
+      const b = kodeBaru({ sumber: 'LYNK', ref_order: order, pembeli: nama, email, hp: '08' + Math.floor(1e9 + Math.random() * 8e9), oleh: 'Lynk', catatan: 'Lynk · MaterialKu Lifetime · 199000', kirim: true });
+      db.lynk.terakhir = { waktu: sekarangStr(), hasil: 'KODE_DIBUAT', order, produk: 'MaterialKu Lifetime', email: email.slice(0, 2) + '•••' + email.slice(email.indexOf('@')), wa: 'ada', kode: '…' + b.k.ujung, kirim: b.k.kirim, jumlah: 1, resmi: true };
+      return { ok: true, email };
+    },
+    'sa.kode.batal'(p) { const k = db.kode.find(x => x.id_kode === p.id_kode); if (!k) throw salah('Kode tidak ditemukan.'); if (k.status !== 'BARU') throw salah('Hanya kode yang belum dipakai yang bisa dibatalkan.'); if (k.norm === KODE_DEMO) throw salah('Kode contoh demo tidak bisa dibatalkan.'); k.status = 'BATAL'; return pubKode(k); },
     'auth.gantiSandi'(p, c) { const u = db.users.find(x => x.id_user === c.id); if (u.pass !== p.lama) throw salah('Sandi lama salah.'); if (String(p.baru).length < 8) throw salah('Sandi baru minimal 8 karakter.'); u.pass = p.baru; u.wajib_ganti = false; return { token: 'demo.' + u.id_user, me: me(u) }; },
     'auth.keluarSemua'() { return { ok: true }; },
     boot(p, c) { const t = db.toko.find(x => x.id_toko === c.id_toko); t.terakhir_aktif = sekarangStr(); return { me: me(c.u), toko: publikToko(t), pengaturan: Object.assign({}, db.pengaturan), kunciQr: db.kunciQr, struk: strukData(), ver: { kat: String(db.ver.kat), kon: String(db.ver.kon), stok: String(db.ver.stok) }, app: { nama: 'MaterialKu', versi: 'demo', url: '', wa_admin: db.sistem.WA_ADMIN } }; },
@@ -373,18 +471,21 @@ const Demo = (() => {
     'sa.dashboard'() {
       const tk = db.toko.map(tokoBaris), per = { UJI_COBA: 0, AKTIF: 0, TENGGANG: 0, HABIS: 0, NONAKTIF: 0 }; tk.forEach(t => per[t.status]++);
       const bln = hariIni().slice(0, 7), pend = db.bayarLg.filter(b => b.status === 'TERVERIFIKASI' && String(b.verified_at).slice(0, 7) === bln).reduce((s, b) => s + b.jumlah, 0);
-      return { statusToko: per, totalToko: tk.length, habisSegera: tk.filter(t => (t.status === 'AKTIF' || t.status === 'UJI_COBA') && t.sisa_hari <= 7), pendapatanBulanIni: pend, menungguVerifikasi: new Set(db.bayarLg.filter(b => b.status === 'MENUNGGU').map(b => b.grup)).size, tagihanBelumBayar: db.tagihan.filter(t => t.status === 'BELUM_BAYAR').length, nilaiBelumBayar: db.tagihan.filter(t => t.status === 'BELUM_BAYAR').reduce((s, t) => s + t.jumlah, 0), notaBulanIni: tk.reduce((s, t) => s + t.nota_bulan_ini, 0), notif: { antri: db.notif.filter(n => n.status === 'ANTRI').length, gagal: db.notif.filter(n => n.status === 'GAGAL').length, fonnte: !!db.sistem.FONNTE }, terakhirAktif: tk.slice().sort((a, b) => String(b.terakhir_aktif).localeCompare(a.terakhir_aktif)).slice(0, 5) };
+      const kd = { baru: 0, terpakai: 0, bulanIni: 0, lynkBulanIni: 0, terbaru: [], ps: new Set() };
+      db.kode.forEach(k => { if (k.status === 'BARU') kd.baru++; if (k.status === 'TERPAKAI') { kd.terpakai++; if (String(k.dipakai_at).slice(0, 7) === bln) kd.bulanIni++; } if (k.sumber === 'LYNK' && String(k.dibuat).slice(0, 7) === bln) kd.ps.add(String(k.ref_order).split('#')[0] || k.id_kode); }); kd.lynkBulanIni = kd.ps.size; delete kd.ps;
+      kd.terbaru = db.kode.filter(k => k.status === 'TERPAKAI').sort((a, b) => String(b.dipakai_at).localeCompare(String(a.dipakai_at))).slice(0, 5).map(k => ({ nama_toko: k.nama_toko, email: k.dipakai_email, waktu: k.dipakai_at, sumber: k.sumber || 'MANUAL', id_toko: k.id_toko }));
+      return { kode: kd, selamanya: tk.filter(t => t.selamanya).length, googleAktif: true, lynkAktif: !!(db.lynk && db.lynk.terakhir), statusToko: per, totalToko: tk.length, habisSegera: tk.filter(t => (t.status === 'AKTIF' || t.status === 'UJI_COBA') && t.sisa_hari <= 7), pendapatanBulanIni: pend, menungguVerifikasi: new Set(db.bayarLg.filter(b => b.status === 'MENUNGGU').map(b => b.grup)).size, tagihanBelumBayar: db.tagihan.filter(t => t.status === 'BELUM_BAYAR').length, nilaiBelumBayar: db.tagihan.filter(t => t.status === 'BELUM_BAYAR').reduce((s, t) => s + t.jumlah, 0), notaBulanIni: tk.reduce((s, t) => s + t.nota_bulan_ini, 0), notif: { antri: db.notif.filter(n => n.status === 'ANTRI').length, gagal: db.notif.filter(n => n.status === 'GAGAL').length, fonnte: !!db.sistem.FONNTE }, terakhirAktif: tk.slice().sort((a, b) => String(b.terakhir_aktif).localeCompare(a.terakhir_aktif)).slice(0, 5) };
     },
     'sa.toko.list'() { return db.toko.map(tokoBaris); },
     'sa.toko.simpan'(p) {
       if (!String(p.nama || '').trim()) throw salah('Nama toko wajib diisi.');
       if (p.id_toko) { const t = db.toko.find(x => x.id_toko === p.id_toko); ['nama', 'pemilik', 'no_hp', 'email', 'alamat', 'catatan'].forEach(k => t[k] = p[k] || ''); if (p.harga_bulanan) t.harga_bulanan = num(p.harga_bulanan); return { toko: tokoBaris(t) }; }
-      const t = { id_toko: id('T', 6), kode: String(p.kode || p.nama).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), nama: p.nama, pemilik: p.pemilik || '', no_hp: p.no_hp || '', email: p.email || '', alamat: p.alamat || '', status: 'UJI_COBA', aktif_sampai: tambahHari(hariIni(), num(db.sistem.MASA_UJI_HARI) || 30), harga_bulanan: num(p.harga_bulanan) || num(db.sistem.HARGA_BULANAN), catatan: p.catatan || '', dibuat: sekarangStr(), terakhir_aktif: '' };
+      const t = { id_toko: id('T', 6), kode: String(p.kode || p.nama).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), nama: p.nama, pemilik: p.pemilik || '', no_hp: p.no_hp || '', email: p.email || '', alamat: p.alamat || '', status: 'AKTIF', aktif_sampai: '', harga_bulanan: num(p.harga_bulanan) || num(db.sistem.HARGA_BULANAN), catatan: p.catatan || '', dibuat: sekarangStr(), terakhir_aktif: '' };
       db.toko.push(t); let akun = null;
       if (p.owner && p.owner.username) { const s = Math.random().toString(36).slice(2, 8) + '7K'; if (db.users.some(u => u.username === p.owner.username)) throw salah('Username sudah dipakai.'); db.users.push({ id_user: id('U'), username: p.owner.username, pass: s, nama: p.owner.nama || p.pemilik || p.nama, peran: 'OWNER', id_toko: t.id_toko, no_hp: p.no_hp, email: '', aktif: true, wajib_ganti: true, dibuat: sekarangStr(), login_terakhir: '' }); akun = { username: p.owner.username, sandi: s }; }
       return { toko: tokoBaris(t), akun };
     },
-    'sa.toko.status'(p) { const t = db.toko.find(x => x.id_toko === p.id_toko); if (p.status) t.status = p.status; if (p.aktif_sampai) t.aktif_sampai = p.aktif_sampai; if (p.tambah_hari) t.aktif_sampai = tambahHari(t.aktif_sampai > hariIni() ? t.aktif_sampai : hariIni(), num(p.tambah_hari)); return { toko: tokoBaris(t) }; },
+    'sa.toko.status'(p) { const t = db.toko.find(x => x.id_toko === p.id_toko); if (p.selamanya) { t.status = 'AKTIF'; t.aktif_sampai = ''; db.tagihan.forEach(x => { if (x.id_toko === t.id_toko && x.status === 'BELUM_BAYAR') x.status = 'BATAL'; }); return { toko: tokoBaris(t) }; } if (p.status) t.status = p.status; if (p.aktif_sampai) t.aktif_sampai = p.aktif_sampai; if (p.tambah_hari) t.aktif_sampai = tambahHari(t.aktif_sampai > hariIni() ? t.aktif_sampai : hariIni(), num(p.tambah_hari)); return { toko: tokoBaris(t) }; },
     'sa.user.list'() { return db.users.map(u => ({ id_user: u.id_user, username: u.username, nama: u.nama, peran: u.peran, id_toko: u.id_toko, nama_toko: (db.toko.find(t => t.id_toko === u.id_toko) || {}).nama || '', no_hp: u.no_hp, email: u.email, aktif: u.aktif, wajib_ganti: u.wajib_ganti, dibuat: u.dibuat, login_terakhir: u.login_terakhir })); },
     'sa.user.simpan'(p) {
       if (p.id_user) { const u = db.users.find(x => x.id_user === p.id_user); ['nama', 'no_hp', 'email'].forEach(k => u[k] = p[k] || ''); if (p.id_toko && u.peran === 'OWNER') u.id_toko = p.id_toko; return { user: R['sa.user.list']().find(x => x.id_user === u.id_user) }; }
@@ -395,7 +496,7 @@ const Demo = (() => {
     },
     'sa.user.reset'(p) { const u = db.users.find(x => x.id_user === p.id_user); u.pass = Math.random().toString(36).slice(2, 8) + '9W'; u.wajib_ganti = true; return { sandi: u.pass, username: u.username }; },
     'sa.user.aktif'(p, c) { if (p.id_user === c.id) throw salah('Tidak bisa menonaktifkan akun sendiri.'); db.users.find(x => x.id_user === p.id_user).aktif = !!p.aktif; return { ok: true }; },
-    'sa.setting.get'() { const ev = [['PIUTANG_JATUH_TEMPO', 'Piutang pelanggan jatuh tempo'], ['HUTANG_JATUH_TEMPO', 'Hutang supplier jatuh tempo'], ['STOK_MENIPIS', 'Stok menipis'], ['RINGKASAN_HARIAN', 'Ringkasan harian'], ['TAGIHAN_TERBIT', 'Tagihan langganan terbit'], ['TAGIHAN_REMINDER', 'Pengingat tagihan langganan'], ['BUKTI_MASUK', 'Bukti transfer masuk (ke admin)'], ['PEMBAYARAN_VERIFIKASI', 'Pembayaran diverifikasi/ditolak'], ['AKUN_BARU', 'Info akun baru'], ['PENGUMUMAN', 'Pengumuman']]; return { nilai: Object.assign({}, db.sistem), daftar: Object.keys(db.sistem).filter(k => k !== 'FONNTE').map(k => ({ kunci: k, keterangan: { NAMA_USAHA: 'Nama penjual aplikasi (tampil di kwitansi)', APP_URL: 'URL frontend (GitHub Pages)', WA_ADMIN: 'No WA Super Admin', REKENING: 'Rekening tujuan transfer langganan', HARGA_BULANAN: 'Harga langganan bawaan (Rp)', MASA_UJI_HARI: 'Lama uji coba (hari)', MASA_TENGGANG_HARI: 'Hari tenggang', HARI_JATUH_TEMPO: 'Tanggal jatuh tempo tagihan', BACKUP_HARI: 'Lama simpan backup (hari)' }[k] || '' })), rahasia: [{ kunci: 'FONNTE_TOKEN', ada: !!db.sistem.FONNTE, samaran: db.sistem.FONNTE ? 'ABCD••••••xyz' : '' }], events: ev.map(([k, l]) => ({ kode: k, label: l, wa: true, email: ['TAGIHAN_TERBIT', 'PEMBAYARAN_VERIFIKASI', 'AKUN_BARU'].includes(k) })), info: { versi: 'demo', master: '', folder: '', emailSisa: 100 } }; },
+    'sa.setting.get'() { const ev = [['PIUTANG_JATUH_TEMPO', 'Piutang pelanggan jatuh tempo'], ['HUTANG_JATUH_TEMPO', 'Hutang supplier jatuh tempo'], ['STOK_MENIPIS', 'Stok menipis'], ['RINGKASAN_HARIAN', 'Ringkasan harian'], ['TAGIHAN_TERBIT', 'Tagihan langganan terbit'], ['TAGIHAN_PENGINGAT', 'Pengingat tagihan langganan'], ['BUKTI_MASUK', 'Bukti transfer masuk (ke admin)'], ['PEMBAYARAN_STATUS', 'Pembayaran diverifikasi/ditolak'], ['AKUN_DIBUAT', 'Info akun baru'], ['KODE_PEMBELI', 'Kode akses ke pembeli (otomatis dari Lynk / kirim ulang)'], ['KODE_DIPAKAI', 'Toko baru aktivasi (ke Super Admin: WA admin / email akun superadmin)'], ['PENGUMUMAN', 'Pengumuman']]; return { nilai: Object.assign({}, db.sistem), daftar: Object.keys(db.sistem).filter(k => !['FONNTE', 'TERBIT_OTOMATIS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF', 'NOTIF_MATRIKS'].includes(k)).map(k => ({ kunci: k, keterangan: { NAMA_USAHA: 'Nama penjual aplikasi (tampil di kwitansi)', APP_URL: 'URL frontend (GitHub Pages)', WA_ADMIN: 'No WA Super Admin: pemberitahuan toko baru & tombol bantuan', LYNK_PRODUK: 'Kata dalam judul produk Lynk yang dibuatkan kode, mis. MaterialKu. Wajib bila akun Lynk menjual produk lain. Kosong = semua pesanan Lynk', REKENING: 'Rekening tujuan transfer langganan', HARGA_BULANAN: 'Harga langganan bawaan (Rp)', MASA_UJI_HARI: 'Lama uji coba (hari)', MASA_TENGGANG_HARI: 'Hari tenggang', HARI_JATUH_TEMPO: 'Tanggal jatuh tempo tagihan', BACKUP_HARI: 'Lama simpan backup (hari)', LINK_BELI: 'Tautan beli kode akses (mis. halaman produk). Kosong = tombol chat WA admin', GOOGLE_CLIENT_ID: 'OAuth Client ID Google (berakhiran .apps.googleusercontent.com). WAJIB: pemilik toko masuk hanya dengan Google' }[k] || '' })), rahasia: [{ kunci: 'FONNTE_TOKEN', ada: !!db.sistem.FONNTE, samaran: db.sistem.FONNTE ? 'ABCD••••••xyz' : '' }], events: ev.map(([k, l]) => ({ kode: k, label: l, wa: true, email: ['TAGIHAN_TERBIT', 'PEMBAYARAN_STATUS', 'AKUN_DIBUAT', 'KODE_PEMBELI', 'KODE_DIPAKAI'].includes(k) })), info: { versi: 'demo', master: '', folder: '', emailSisa: 100 } }; },
     'sa.setting.simpan'(p) { Object.keys(p.nilai || {}).forEach(k => { if (k in db.sistem) db.sistem[k] = String(p.nilai[k]); }); return { ok: true }; },
     'sa.rahasia.simpan'(p) { if (p.FONNTE_TOKEN) db.sistem.FONNTE = p.FONNTE_TOKEN === '__HAPUS__' ? '' : '1'; return { ok: true }; },
     'sa.notif.list'(p) { return db.notif.filter(n => !p.status || n.status === p.status).slice().reverse(); },
@@ -409,7 +510,7 @@ const Demo = (() => {
       const per = (p.periode || []).filter(x => /^\d{4}-\d{2}$/.test(x)); if (!per.length) throw salah('Pilih minimal satu bulan.');
       const baru = []; let lewat = 0;
       db.toko.filter(t => p.semua || (p.id_toko || []).includes(t.id_toko)).forEach(t => per.forEach(x => {
-        if (statusToko(t).status === 'NONAKTIF' || db.tagihan.some(g => g.id_toko === t.id_toko && g.periode === x && g.status !== 'BATAL')) { lewat++; return; }
+        if (statusToko(t).status === 'NONAKTIF' || statusToko(t).selamanya || db.tagihan.some(g => g.id_toko === t.id_toko && g.periode === x && g.status !== 'BATAL')) { lewat++; return; }
         const pot = db.potongan.find(q => q.id_toko === t.id_toko && (!q.mulai || q.mulai <= x) && (!q.sampai || q.sampai >= x)), asal = t.harga_bulanan, ptg = !pot ? 0 : pot.tipe === 'GRATIS' ? asal : pot.tipe === 'PERSEN' ? Math.round(asal * pot.nilai / 100) : Math.min(asal, pot.nilai);
         baru.push({ id_tagihan: id('TG'), id_toko: t.id_toko, jenis: 'BULANAN', periode: x, kode: x, nama_tagihan: 'Langganan MaterialKu ' + F.periode(x), jumlah_asal: asal, potongan: ptg, jumlah: asal - ptg, alasan_potongan: pot ? pot.alasan : '', status: asal - ptg <= 0 ? 'GRATIS' : 'BELUM_BAYAR', tgl_terbit: hariIni(), jatuh_tempo: x + '-' + pad(num(db.sistem.HARI_JATUH_TEMPO) || 5, 2), tgl_lunas: '', keterangan: '' });
       }));
@@ -456,7 +557,7 @@ const Demo = (() => {
         if (ctx.peran === 'OWNER') {
           const t = statusToko(db.toko.find(x => x.id_toko === ctx.id_toko));
           if (t.status === 'NONAKTIF') return { success: false, code: 'AUTH', message: 'Toko dinonaktifkan.' };
-          if (t.status === 'HABIS' && !BACA.test(action) && !BOLEH_HABIS.test(action)) throw salah('Masa langganan habis. Bayar tagihan di menu Langganan untuk membuka fitur simpan.', 'HABIS');
+          if (t.status === 'HABIS' && !BACA.test(action) && !BOLEH_HABIS.test(action)) throw salah('Masa aktif toko habis. Hubungi admin untuk membuka fitur simpan.', 'HABIS');
         }
       }
       const r = fn(data || {}, ctx);
@@ -468,6 +569,16 @@ const Demo = (() => {
   return {
     async kirim(body) {
       if (!db) db = LS.get(K) || seed();
+      if (!db.kode) { // data demo dari versi sebelum 1.2.0: kode akses contoh + email pemilik demo untuk simulasi masuk Google
+        db.kode = []; const u = db.users.find(x => x.id_user === 'U001'); if (u && !u.email) u.email = 'pemilik.demo@gmail.com';
+        Object.assign(db.sistem, { LINK_BELI: db.sistem.LINK_BELI || '', GOOGLE_CLIENT_ID: db.sistem.GOOGLE_CLIENT_ID || '' }); simpan();
+      }
+      if (!db.lynk) { // data demo dari versi sebelum 1.2.1: semua toko jadi aktif selamanya, sambungan Lynk tiruan
+        db.toko.forEach(x => { if (x.status !== 'NONAKTIF') { x.status = 'AKTIF'; x.aktif_sampai = ''; } });
+        db.lynk = { kunci: 'demo' + Math.random().toString(36).slice(2, 14) + Math.random().toString(36).slice(2, 14), terakhir: null };
+        Object.assign(db.sistem, { TERBIT_OTOMATIS: '0', LYNK_PRODUK: db.sistem.LYNK_PRODUK || '' }); simpan();
+      }
+      if (!db.kode.some(x => x.norm === KODE_DEMO)) db.kode.push({ id_kode: 'KDADEMO', norm: KODE_DEMO, ujung: '2026', jenis: 'SELAMANYA', hari: '', status: 'BARU', catatan: 'Kode contoh demo (bisa dipakai berulang)', dibuat: sekarangStr(), oleh: 'Sistem', dipakai_email: '', id_toko: '', nama_toko: '', dipakai_at: '' });
       if (!db.fotoDemo) { // data demo dari versi sebelum 1.1.2: beri gambar pada 40 barang contoh yang belum berfoto
         db.barang.forEach(b => { if (!b.foto && /^B\d{4}$/.test(b.id) && +b.id.slice(1) <= 40) b.foto = '#demo'; });
         db.fotoDemo = 1; bump('kat'); simpan();

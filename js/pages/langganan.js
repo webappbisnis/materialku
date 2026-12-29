@@ -1,7 +1,8 @@
 /* MaterialKu — Langganan aplikasi: tagihan, kirim bukti (1 bukti banyak tagihan), riwayat, kwitansi PDF ber-QR */
 'use strict';
 Hal.langganan = {
-  render(el) {
+  render(el, q) {
+    if (q && q.kode) this.kodeAwal = q.kode;
     el.innerHTML = '<div class="stack">' + UI.skel(1, 120) + UI.skel(5) + '</div>';
     API.swr('langganan.saya', {}, d => { if (el.isConnected) this.gambar(el, d); }).catch(e => { el.innerHTML = UI.kosong(e.message, 'alert'); });
   },
@@ -10,19 +11,25 @@ Hal.langganan = {
     if (App.boot && App.boot.toko) { Object.assign(App.boot.toko, t); App.gambarBanner(); }
     const pilih = new Set(bisa.map(x => x.id_tagihan));
     const warna = { AKTIF: 'lime', UJI_COBA: 'violet', TENGGANG: '', HABIS: 'dark', NONAKTIF: 'dark' }[t.status] || '';
-    el.innerHTML = '<div class="stack"><div class="grid g3"><div class="kpi ' + warna + '"><div class="lbl">' + ic('shield') + 'Status langganan</div><div class="val">' + UI.badgeStatus(t.status) + '</div><div class="delta">' +
+    const riwayatKosong = !d.pembayaran.length && !d.tagihan.length;
+    // Lisensi selamanya (kode akses jual putus): tanpa biaya bulanan, tanpa tanggal akhir
+    const kartuSelamanya = '<div class="card lisensi"><div class="ikon-besar">' + ic('shield') + '</div><div class="grow" style="min-width:0"><div class="bold" style="font-size:18px">Lisensi selamanya</div>' +
+      '<div class="small muted">' + esc(t.nama || 'Toko Anda') + ' aktif tanpa batas waktu dan tanpa biaya bulanan. Semua fitur terbuka.</div></div>' + UI.badgeStatus('AKTIF') + '</div>';
+    const kartuKode = '<div class="card"><div class="card-title">' + ic('tag') + 'Punya kode akses?</div><div class="small muted">Masukkan kode dari penjual MaterialKu. Kode <b>selamanya</b> membuat toko aktif seterusnya tanpa biaya bulanan; kode berjangka menambah masa aktif.</div>' +
+      '<form class="row wrap gap-s mt" data-kd><input class="inp kode-inp" name="kode" placeholder="MK-XXXX-XXXX" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" style="max-width:260px;flex:1 1 200px"><button class="btn primary">' + ic('check') + 'Pakai kode</button></form></div>';
+    el.innerHTML = '<div class="stack">' + (t.selamanya ? kartuSelamanya : '<div class="grid g3"><div class="kpi ' + warna + '"><div class="lbl">' + ic('shield') + 'Status langganan</div><div class="val">' + UI.badgeStatus(t.status) + '</div><div class="delta">' +
       (t.status === 'HABIS' ? 'Fitur simpan dikunci' : t.status === 'TENGGANG' ? 'Tenggang sampai ' + F.tgl(t.tenggang_sampai) : 'Aktif sampai ' + F.tgl(t.aktif_sampai) + (t.sisa_hari >= 0 ? ' (' + t.sisa_hari + ' hari lagi)' : '')) + '</div></div>' +
       '<div class="kpi"><div class="lbl">' + ic('card') + 'Biaya bulanan</div><div class="val">' + F.rp(t.harga_bulanan) + '</div><div class="delta muted">per toko per bulan</div></div>' +
-      '<div class="kpi"><div class="lbl">' + ic('alert') + 'Belum dibayar</div><div class="val ' + (bisa.length ? 'down' : '') + '">' + F.rp(bisa.reduce((s, x) => s + x.jumlah, 0)) + '</div><div class="delta">' + bisa.length + ' tagihan</div></div></div>' +
+      '<div class="kpi"><div class="lbl">' + ic('alert') + 'Belum dibayar</div><div class="val ' + (bisa.length ? 'down' : '') + '">' + F.rp(bisa.reduce((s, x) => s + x.jumlah, 0)) + '</div><div class="delta">' + bisa.length + ' tagihan</div></div></div>' + kartuKode) +
       (bisa.length ? '<div class="card"><div class="card-title">' + ic('receipt') + 'Tagihan yang perlu dibayar<span class="more small muted hide-mobile">Centang yang ingin dibayar sekaligus</span></div><div class="list">' +
         bisa.map(x => '<label class="li click"><input type="checkbox" data-id="' + esc(x.id_tagihan) + '" checked style="width:18px;height:18px"><div class="grow" style="min-width:0"><div class="ttl">' + esc(x.nama_tagihan) + '</div><div class="meta">' + UI.badgeStatus(x.status) + ' Jatuh tempo ' + F.tgl(x.jatuh_tempo) + (x.potongan ? ' · potongan ' + F.rp(x.potongan) + (x.alasan_potongan ? ' (' + esc(x.alasan_potongan) + ')' : '') : '') + '</div></div><b class="num">' + F.rp(x.jumlah) + '</b></label>').join('') +
         '</div><div class="row between wrap mt" style="gap:10px"><div>Total dipilih: <b data-tot style="font-size:18px;white-space:nowrap"></b></div><button class="btn primary lg" data-bayar>' + ic('upload') + 'Bayar & kirim bukti</button></div></div>' :
-        '<div class="card"><div class="row" style="gap:12px">' + ic('check') + '<div><b>Tidak ada tagihan yang perlu dibayar.</b><div class="small muted">Tagihan bulan berikutnya terbit otomatis menjelang masa aktif berakhir.</div></div></div></div>') +
-      '<div class="grid g2 g-1m" style="align-items:start"><div class="card"><div class="card-title">' + ic('history') + 'Riwayat pembayaran</div>' +
+        t.selamanya ? '' : '<div class="card"><div class="row" style="gap:12px">' + ic('check') + '<div><b>Tidak ada tagihan yang perlu dibayar.</b><div class="small muted">Tagihan bulan berikutnya terbit otomatis menjelang masa aktif berakhir.</div></div></div></div>') +
+      (t.selamanya && riwayatKosong ? '' : '<div class="grid g2 g-1m" style="align-items:start"><div class="card"><div class="card-title">' + ic('history') + 'Riwayat pembayaran</div>' +
       (d.pembayaran.length ? '<div class="list">' + d.pembayaran.map(b => '<div class="li"><div class="grow"><div class="ttl">' + F.rp(b.total) + ' · ' + b.jumlah_tagihan + ' tagihan</div><div class="meta">' + F.tgl(b.tgl_bayar) + ' · ' + esc(String(b.metode || '').toLowerCase()) + (b.no_kwitansi ? ' · ' + esc(b.no_kwitansi) : '') + '</div>' + (b.status === 'DITOLAK' && b.catatan ? '<div class="tiny danger-text">' + esc(b.catatan) + '</div>' : '') + '</div>' + UI.badgeStatus(b.status) +
         (b.status === 'TERVERIFIKASI' ? '<button class="btn sm" data-kw="' + esc(b.grup) + '">' + ic('download') + 'Kwitansi</button>' : '') + '</div>').join('') + '</div>' : UI.kosong('Belum ada pembayaran', 'card')) + '</div>' +
       '<div class="card"><div class="card-title">' + ic('receipt') + 'Semua tagihan</div>' +
-      (d.tagihan.length ? '<div class="list">' + d.tagihan.map(x => '<div class="li"><div class="grow"><div class="ttl">' + esc(x.nama_tagihan) + '</div><div class="meta">Terbit ' + F.tgl(x.tgl_terbit) + (x.tgl_lunas ? ' · lunas ' + F.tgl(x.tgl_lunas) : '') + '</div></div>' + UI.badgeStatus(x.status) + '<b class="small">' + F.rp(x.jumlah) + '</b></div>').join('') + '</div>' : UI.kosong('Belum ada tagihan', 'receipt')) + '</div></div>' +
+      (d.tagihan.length ? '<div class="list">' + d.tagihan.map(x => '<div class="li"><div class="grow"><div class="ttl">' + esc(x.nama_tagihan) + '</div><div class="meta">Terbit ' + F.tgl(x.tgl_terbit) + (x.tgl_lunas ? ' · lunas ' + F.tgl(x.tgl_lunas) : '') + '</div></div>' + UI.badgeStatus(x.status) + '<b class="small">' + F.rp(x.jumlah) + '</b></div>').join('') + '</div>' : UI.kosong('Belum ada tagihan', 'receipt')) + '</div></div>') +
       '<div class="card"><div class="row wrap" style="gap:14px">' + ic('phone') + '<div class="grow"><b>Butuh bantuan?</b><div class="small muted">Hubungi ' + esc(d.penjual || 'admin MaterialKu') + ' untuk pertanyaan tagihan, perpanjangan, atau kendala aplikasi.</div></div>' + (d.wa_admin ? '<a class="btn success" target="_blank" rel="noopener" href="https://wa.me/' + hp62(d.wa_admin) + '?text=' + encodeURIComponent('Halo admin MaterialKu, saya dari toko ' + (t.nama || '') + ' (' + (t.kode || '') + ').') + '">' + ic('wa') + 'Chat admin</a>' : '') + '</div></div></div>';
     const total = () => bisa.filter(x => pilih.has(x.id_tagihan)).reduce((s, x) => s + x.jumlah, 0);
     const tot = () => { const e = $('[data-tot]', el); if (e) e.textContent = F.rp(total()); const b = $('[data-bayar]', el); if (b) b.disabled = !pilih.size; };
@@ -30,6 +37,23 @@ Hal.langganan = {
     tot();
     const by = $('[data-bayar]', el); if (by) by.onclick = () => this.kirim(d, bisa.filter(x => pilih.has(x.id_tagihan)), () => { API.lupakan('langganan.'); this.render(el); });
     $$('[data-kw]', el).forEach(b => b.onclick = () => UI.sibuk(b, async () => Ekspor.kwitansi(await API.call('langganan.kwitansi', { grup: b.dataset.kw }))));
+    const kd = $('[data-kd]', el);
+    if (kd) {
+      if (this.kodeAwal) { kd.kode.value = this.kodeAwal; this.kodeAwal = ''; setTimeout(() => kd.kode.focus(), 50); }
+      kd.onsubmit = e => {
+        e.preventDefault();
+        const v = kd.kode.value.trim(); if (!v) return kd.kode.focus();
+        UI.sibuk($('button', kd), async () => {
+          const r = await API.call('langganan.redeem', { kode: v });
+          if (App.boot && App.boot.toko) Object.assign(App.boot.toko, r.toko);
+          if (App.sesi && App.sesi.toko) { Object.assign(App.sesi.toko, r.toko); LS.set('sesi', App.sesi); }
+          App.gambarBanner(); App.gambarKotakToko && App.gambarKotakToko();
+          API.lupakan('');
+          UI.toast(r.pesan + (r.tagihan_batal ? ' ' + r.tagihan_batal + ' tagihan yang belum dibayar dibatalkan.' : ''), 'ok', 6000);
+          this.render(el);
+        }).catch(() => { });
+      };
+    }
   },
   kirim(d, list, selesai) {
     const total = list.reduce((s, x) => s + x.jumlah, 0);

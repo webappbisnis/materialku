@@ -89,7 +89,7 @@ const Hutang = {
   },
 
   bayar(jenis, pihak, nota, selesai) {
-    if (!App.bolehTulis()) return App.tandaiHabis('Masa langganan habis. Bayar tagihan untuk membuka fitur simpan.');
+    if (!App.bolehTulis()) return App.tandaiHabis('Masa aktif toko habis. Hubungi admin untuk membuka fitur simpan.');
     const P = jenis === 'PIUTANG', maks = nota ? num(nota.sisa) : num(pihak.saldo);
     let metode = 'TUNAI';
     const m = UI.modal({

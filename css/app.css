@@ -213,6 +213,7 @@ svg.ic.sm { width: 14px; height: 14px; vertical-align: -2px; }
 .banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: var(--r); background: var(--warning-soft); color: var(--ink); }
 .banner.danger { background: var(--danger-soft); }
 .banner.info { background: var(--info-soft); }
+.banner.success { background: var(--success-soft); }
 .banner .btn { margin-left: auto; }
 
 /* ---------- Bar tab pil ---------- */
@@ -563,6 +564,43 @@ img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: 
 .login-foot { display: flex; flex-direction: column; align-items: center; gap: 4px; border-top: 1px solid var(--line); padding-top: 14px; text-align: center; }
 .pw { position: relative; }
 .pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+/* Masuk: Google · sandi · kode akses (v1.2.0) */
+.login-card .err, .dlg .err { color: var(--danger); min-height: 0; }
+.login-card .err:empty, .dlg .err:empty { display: none; }
+.login-card .err .btn, .dlg .err .btn { display: flex; margin-top: 8px; }
+.dlg .stack > .hint { font-size: 11.5px; color: var(--muted); }
+.login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.login { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.login-card { min-width: 0; }
+.login-alt { white-space: normal; text-align: center; height: auto; min-height: 52px; padding-top: 10px; padding-bottom: 10px; line-height: 1.3; }
+.login-alt { background: var(--card); border: 1px solid var(--line); color: var(--ink); justify-content: center; gap: 8px; font-weight: 600; }
+.login-alt:hover { background: var(--soft); }
+.login-alt.kode { background: var(--primary-soft); border-color: transparent; color: var(--b-violet); font-weight: 500; }
+.login-admin { align-self: center; color: var(--muted); }
+.lynk-url { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--line-2); border-radius: 10px; padding: 10px 12px; overflow-wrap: anywhere; word-break: break-all; }
+.lynk-st { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.login-alt.kode b { font-weight: 700; }
+.login-g .banner { align-items: flex-start; line-height: 1.45; }
+.g-wrap { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.g-wrap > div:not(.banner) { max-width: 100%; }
+.g-demo { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; width: 100%; max-width: 360px; border-radius: 999px; border: 1px solid #DADCE0; background: #fff; color: #1F1F1F; font: 500 15px/1 inherit; font-family: inherit; cursor: pointer; }
+.g-demo:hover { background: #F8F9FA; }
+[data-theme="dark"] .g-demo { background: #131314; border-color: #8E918F; color: #E3E3E3; }
+.g-tunggu { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.kode-inp { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.kode-inp::placeholder { letter-spacing: .04em; }
+.sambut { background: var(--lime); color: #1F1F1F; border-radius: 18px; padding: 16px 18px; display: grid; gap: 2px; }
+.sambut-l { margin: 14px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
+.login-foot a { color: var(--b-violet); font-weight: 600; }
+/* Kode akses (Super Admin) */
+.kode-hasil { display: grid; gap: 8px; }
+.kode-hasil .kd { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--soft); border-radius: 14px; padding: 10px 12px 10px 16px; }
+.kode-hasil .kd b { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; font-size: 18px; letter-spacing: .06em; }
+.wa-pratinjau { white-space: pre-wrap; background: var(--soft); border-radius: 14px; padding: 12px 14px; font-size: 13px; max-height: 220px; overflow: auto; margin: 0; font-family: inherit; }
+.lisensi { display: flex; align-items: center; gap: 14px; }
+.lisensi .ikon-besar { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--lime); color: #1F1F1F; flex-shrink: 0; }
+.lisensi .ikon-besar .ic { width: 26px; height: 26px; }
 
 /* ---------- Struk pratinjau ---------- */
 /* Nota tersimpan (Stitch W-06) */

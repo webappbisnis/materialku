@@ -1,4 +1,4 @@
-/* MaterialKu — Panel Super Admin: dasbor, toko, pengguna, tagihan langganan, notifikasi, migrasi, pengaturan sistem */
+/* MaterialKu — Panel Super Admin: dasbor, toko, kode akses + Lynk, pengguna, notifikasi, migrasi, pengaturan sistem (halaman tagihan lama tidak ada di menu) */
 'use strict';
 const SA = {
   toko: [],
@@ -16,63 +16,47 @@ const SA = {
 /* ---------------- DASBOR ---------------- */
 Hal['sa-dashboard'] = {
   render(el) {
-    el.innerHTML = '<div class="stack"><div class="grid g7">' + UI.skel(1, 96).repeat(7) + '</div>' + UI.skel(4, 120) + '</div>';
+    el.innerHTML = '<div class="stack"><div class="grid g4">' + UI.skel(1, 96).repeat(4) + '</div>' + UI.skel(4, 120) + '</div>';
     API.swr('sa.dashboard', {}, d => { if (el.isConnected) this.gambar(el, d); App.gambarSA && App.gambarSA(d); }).catch(e => { el.innerHTML = UI.kosong(e.message, 'alert'); });
   },
-  // Susunan Stitch W-17: 7 kartu angka + 3 panel kerja
+  // Model jual putus: angka toko aktif & aktivasi kode, bukan tagihan bulanan
   gambar(el, d) {
-    const s = d.statusToko || {}, n = d.notif || {};
+    const s = d.statusToko || {}, n = d.notif || {}, k = d.kode || { terbaru: [] };
     const kartu = (st, lbl, ikon, val, cap, warna) => '<button class="kpi stat klik" ' + (st ? 'data-st="' + st + '"' : 'data-go="' + cap[1] + '"') + '><div class="lbl"><span class="ki"' + (warna ? ' style="background:' + warna + '"' : '') + '>' + ic(ikon) + '</span>' + lbl + '</div><div class="val">' + val + '</div><div class="delta muted">' + cap[0] + '</div></button>';
     el.innerHTML = '<div class="stack" style="gap:14px">' +
-      (!n.fonnte ? '<div class="banner">' + ic('alert') + '<div>Token Fonnte belum diisi, notifikasi WhatsApp belum bisa terkirim.</div><button class="btn sm dark" data-go="sa-setting">Isi token</button></div>' : '') +
-      '<div class="grid g7">' +
-      kartu('UJI_COBA', 'Uji coba', 'clock', F.angka(s.UJI_COBA || 0), ['dari ' + d.totalToko + ' toko'], 'var(--primary-soft)') +
-      kartu('AKTIF', 'Aktif', 'check', F.angka(s.AKTIF || 0), ['berlangganan'], 'var(--success-soft)') +
-      kartu('TENGGANG', 'Tenggang', 'alert', F.angka(s.TENGGANG || 0), ['masa tenggang'], 'var(--warning-soft)') +
-      kartu('HABIS', 'Habis', 'x', F.angka(s.HABIS || 0), ['fitur simpan terkunci'], 'var(--danger-soft)') +
-      kartu('NONAKTIF', 'Nonaktif', 'lock', F.angka(s.NONAKTIF || 0), ['dimatikan admin']) +
-      kartu('', 'Pendapatan', 'cash', F.rpS(d.pendapatanBulanIni), ['bulan ini, terverifikasi', 'sa-tagihan']) +
-      kartu('', 'Bukti bayar', 'upload', F.angka(d.menungguVerifikasi || 0), ['menunggu verifikasi', 'sa-tagihan']) +
+      (d.googleAktif === false ? '<div class="banner">' + ic('alert') + '<div>Tombol <b>Lanjutkan dengan Google</b> belum aktif, jadi pembeli tidak bisa masuk lagi setelah aktivasi. Isi <b>google client id</b> di Pengaturan.</div><button class="btn sm dark" data-go="sa-setting">Isi Client ID</button></div>' : '') +
+      '<div class="grid g4">' +
+      kartu('AKTIF', 'Toko aktif', 'store', F.angka(s.AKTIF || 0), [F.angka(d.selamanya || 0) + ' aktif selamanya'], 'var(--success-soft)') +
+      kartu('', 'Aktivasi bulan ini', 'trendup', F.angka(k.bulanIni || 0), ['toko baru dari kode', 'sa-kode'], 'var(--primary-soft)') +
+      kartu('', 'Kode belum dipakai', 'tag', F.angka(k.baru || 0), [F.angka(k.lynkBulanIni || 0) + ' pesanan Lynk bulan ini', 'sa-kode'], 'var(--info-soft)') +
+      kartu('NONAKTIF', 'Nonaktif', 'lock', F.angka(s.NONAKTIF || 0), ['diblokir admin']) +
       '</div>' +
       '<div class="grid g3 g-1m">' +
-      '<div class="card"><div class="card-title">' + ic('clock') + 'Habis ≤ 7 hari<span class="pill-n' + (d.habisSegera.length ? '' : ' hide') + '">' + d.habisSegera.length + '</span><a class="more" href="#/sa-toko">Semua toko</a></div>' +
-      (d.habisSegera.length ? '<div class="list">' + d.habisSegera.map((t, i) => '<div class="li"><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(t.nama) + '</div><div class="meta">' + UI.badgeStatus(t.status) + ' ' + F.tglS(t.aktif_sampai) + ' · ' + (t.sisa_hari <= 0 ? 'hari ini' : t.sisa_hari + ' hari lagi') + '</div></div>' +
-        (t.no_hp ? '<button class="btn sm" data-wa="' + i + '" title="Kirim pengingat lewat WhatsApp">' + ic('wa') + 'Kirim WA</button>' : '') + '</div>').join('') + '</div>' : UI.kosong('Tidak ada toko yang habis minggu ini', 'check')) + '</div>' +
-      '<div class="card"><div class="card-title">' + ic('upload') + 'Bukti menunggu verifikasi<a class="more" href="#/sa-tagihan?tab=verifikasi">Buka</a></div><div data-bukti>' + (d.menungguVerifikasi ? UI.skel(2, 44) : UI.kosong('Tidak ada bukti yang menunggu', 'check')) + '</div></div>' +
+      '<div class="card"><div class="card-title">' + ic('zap') + 'Aktivasi terbaru<a class="more" href="#/sa-kode">Kode akses</a></div>' +
+      (k.terbaru.length ? '<div class="list">' + k.terbaru.map(x => '<div class="li"><div class="thumb" style="background:' + warnaDari(x.nama_toko || '') + '">' + esc(F.inisial(x.nama_toko || '?')) + '</div><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(x.nama_toko || '-') + '</div><div class="meta ellipsis">' + esc(x.email || '') + ' · ' + F.tglJam(x.waktu) + '</div></div>' + (x.sumber === 'LYNK' ? '<span class="badge violet">Lynk</span>' : '<span class="badge">Manual</span>') + '</div>').join('') + '</div>' : UI.kosong('Belum ada toko yang aktivasi', 'tag')) + '</div>' +
       '<div class="card"><div class="card-title">' + ic('send') + 'Antrean notifikasi<a class="more" href="#/sa-notif">Kelola</a></div><div class="sum">' +
-      '<div class="r"><span class="muted">Gateway WhatsApp</span><span>Fonnte ' + (n.fonnte ? '<span class="badge ok">Terpasang</span>' : '<span class="badge bad">Belum diisi</span>') + '</span></div>' +
+      '<div class="r"><span class="muted">Gateway WhatsApp</span><span>Fonnte ' + (n.fonnte ? '<span class="badge ok">Terpasang</span>' : '<span class="badge">Tidak dipakai (opsional)</span>') + '</span></div>' +
       '<div class="r"><span class="muted">Menunggu kirim</span><b class="num">' + F.angka(n.antri || 0) + '</b></div>' +
       '<div class="r"><span class="muted">Gagal (300 terakhir)</span><b class="num ' + (n.gagal ? 'down' : '') + '">' + F.angka(n.gagal || 0) + '</b></div></div>' +
-      '<div class="small muted mt-s">Pesan dikirim otomatis tiap menit oleh pemicu waktu di server.</div></div>' +
-      '</div>' +
-      '<div class="grid g3 g-1m"><div class="card"><div class="card-title">' + ic('shield') + 'Sebaran status toko</div><div data-d></div></div>' +
-      '<div class="card span2"><div class="card-title">' + ic('zap') + 'Terakhir aktif<span class="muted small" style="font-weight:400">' + F.angka(d.notaBulanIni) + ' nota bulan ini dari semua toko</span></div><div class="list">' + d.terakhirAktif.map(t => '<div class="li"><div class="thumb" style="background:' + warnaDari(t.nama) + '">' + esc(F.inisial(t.nama)) + '</div><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(t.nama) + '</div><div class="meta">' + (t.terakhir_aktif ? F.tglJam(t.terakhir_aktif) : 'belum pernah') + '</div></div><span class="small muted num">' + F.angka(t.nota_bulan_ini) + ' nota</span>' + UI.badgeStatus(t.status) + '</div>').join('') + '</div></div></div></div>';
-    Grafik.donat($('[data-d]', el), [{ l: 'Aktif', v: s.AKTIF, w: '#15803D' }, { l: 'Uji coba', v: s.UJI_COBA, w: '#7C3AED' }, { l: 'Tenggang', v: s.TENGGANG, w: '#F59E0B' }, { l: 'Habis', v: s.HABIS, w: '#DC2626' }, { l: 'Nonaktif', v: s.NONAKTIF, w: '#9A9AA5' }], { judul: 'toko', angka: true });
+      '<div class="small muted mt-s">Kode untuk pembeli dikirim saat itu juga; pesan lain dikirim pemicu waktu tiap 5 menit.</div></div>' +
+      '<div class="card"><div class="card-title">' + ic('clock') + 'Terakhir aktif<span class="muted small" style="font-weight:400">' + F.angka(d.notaBulanIni) + ' nota bulan ini</span></div><div class="list">' + (d.terakhirAktif.length ? d.terakhirAktif.map(t => '<div class="li"><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(t.nama) + '</div><div class="meta">' + (t.terakhir_aktif ? F.tglJam(t.terakhir_aktif) : 'belum pernah') + '</div></div><span class="small muted num">' + F.angka(t.nota_bulan_ini) + ' nota</span></div>').join('') : UI.kosong('Belum ada toko', 'store')) + '</div></div>' +
+      '</div></div>';
     $$('[data-st]', el).forEach(b => b.onclick = () => { Hal['sa-toko'].st = b.dataset.st; App.pergi('sa-toko'); });
-    $$('[data-go]', el).forEach(b => b.onclick = () => App.pergi(b.dataset.go, b.dataset.go === 'sa-tagihan' ? { tab: 'verifikasi' } : undefined));
-    $$('[data-wa]', el).forEach(b => b.onclick = () => {
-      const t = d.habisSegera[+b.dataset.wa];
-      const teks = 'Halo ' + (t.pemilik || 'Bapak/Ibu') + ', masa aktif MaterialKu untuk *' + t.nama + '* berakhir ' + F.tgl(t.aktif_sampai) + '. Silakan perpanjang lewat menu Langganan di aplikasi agar fitur simpan tetap terbuka. Terima kasih.';
-      window.open('https://wa.me/' + hp62(t.no_hp) + '?text=' + encodeURIComponent(teks), '_blank', 'noopener');
-    });
-    if (d.menungguVerifikasi) API.swr('sa.tagihan.pending', {}, rows => {
-      const box = $('[data-bukti]', el); if (!box) return;
-      box.innerHTML = rows.length ? '<div class="list">' + rows.slice(0, 4).map(g => '<div class="li"><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(g.nama_toko) + '</div><div class="meta">' + F.tglJam(g.tgl_bayar) + ' · ' + g.tagihan.length + ' tagihan</div></div><b class="num small">' + F.rp(g.total) + '</b><a class="btn sm" href="#/sa-tagihan?tab=verifikasi">Periksa</a></div>').join('') + '</div>' : UI.kosong('Tidak ada bukti yang menunggu', 'check');
-    }).catch(() => { const box = $('[data-bukti]', el); if (box) box.innerHTML = '<div class="small muted">' + d.menungguVerifikasi + ' bukti menunggu. <a href="#/sa-tagihan?tab=verifikasi">Periksa</a></div>'; });
+    $$('[data-go]', el).forEach(b => b.onclick = () => App.pergi(b.dataset.go));
   }
 };
 
 /* ---------------- TOKO ---------------- */
 Hal['sa-toko'] = {
   render(el) {
-    el.innerHTML = '<div class="stack"><div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari toko, kode, pemilik"></div><select class="inp sm" data-st style="width:auto"><option value="">Semua status</option>' + ['UJI_COBA', 'AKTIF', 'TENGGANG', 'HABIS', 'NONAKTIF'].map(s => '<option value="' + s + '">' + s.replace('_', ' ').toLowerCase() + '</option>').join('') + '</select><span class="grow"></span><button class="btn sm primary" data-baru>' + ic('plus') + 'Toko baru</button></div><div data-tbl>' + UI.skel(6) + '</div></div>';
+    el.innerHTML = '<div class="stack"><div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari toko, kode, pemilik"></div><select class="inp sm" data-st style="width:auto"><option value="">Semua status</option>' + ['AKTIF', 'NONAKTIF'].map(s => '<option value="' + s + '">' + s.replace('_', ' ').toLowerCase() + '</option>').join('') + '</select><span class="grow"></span><button class="btn sm primary" data-baru>' + ic('plus') + 'Toko baru</button></div><div data-tbl>' + UI.skel(6) + '</div></div>';
     let q = '', st = this.st || ''; this.st = '';
     const sel = $('[data-st]', el); if (sel) sel.value = st;
     const gambar = () => Tabel.render($('[data-tbl]', el), {
       kunci: 'satoko', baris: SA.toko.filter(t => (!q || (t.nama + ' ' + t.kode + ' ' + t.pemilik).toLowerCase().includes(q)) && (!st || t.status === st)), klik: t => this.form(t, muat), kosong: 'Belum ada toko', ikonKosong: 'store',
       kolom: [{ k: 'nama', label: 'Toko', f: t => '<b>' + esc(t.nama) + '</b><div class="tiny muted">' + esc(t.kode) + ' · ' + esc(t.pemilik || '-') + '</div>' }, { k: 'no_hp', label: 'WA', cls: 'hide-mobile', f: t => esc(F.hp(t.no_hp)) },
-        { k: 'status', label: 'Status', f: t => UI.badgeStatus(t.status) }, { k: 'aktif_sampai', label: 'Aktif s/d', f: t => F.tgl(t.aktif_sampai) + '<div class="tiny ' + (t.sisa_hari < 0 ? 'danger-text' : 'muted') + '">' + (t.sisa_hari >= 0 ? t.sisa_hari + ' hari lagi' : 'lewat ' + -t.sisa_hari + ' hari') + '</div>' },
-        { k: 'harga_bulanan', label: 'Harga', r: 1, cls: 'hide-mobile', f: t => F.rp(t.harga_bulanan) }, { k: 'jumlah_user', label: 'User', r: 1, cls: 'hide-mobile' }, { k: 'nota_bulan_ini', label: 'Nota bln ini', r: 1 }, { k: 'terakhir_aktif', label: 'Terakhir aktif', cls: 'hide-mobile', f: t => t.terakhir_aktif ? F.tglJam(t.terakhir_aktif) : '<span class="muted">-</span>' }]
+        { k: 'status', label: 'Status', f: t => UI.badgeStatus(t.status) }, { k: 'aktif_sampai', label: 'Lisensi', f: t => t.selamanya ? '<span class="badge violet">Selamanya</span>' : !t.aktif_sampai ? '<span class="muted">-</span>' : 's/d ' + F.tgl(t.aktif_sampai) },
+        { k: 'email', label: 'Email masuk', cls: 'hide-mobile', f: t => t.email ? esc(t.email) : '<span class="muted">-</span>' }, { k: 'jumlah_user', label: 'User', r: 1, cls: 'hide-mobile' }, { k: 'nota_bulan_ini', label: 'Nota bln ini', r: 1 }, { k: 'terakhir_aktif', label: 'Terakhir aktif', cls: 'hide-mobile', f: t => t.terakhir_aktif ? F.tglJam(t.terakhir_aktif) : '<span class="muted">-</span>' }]
     });
     const muat = paksa => SA.daftarToko(paksa).then(() => { if (el.isConnected) gambar(); }).catch(e => { $('[data-tbl]', el).innerHTML = UI.kosong(e.message, 'alert'); });
     $('[data-q]', el).oninput = debounce(e => { q = e.target.value.toLowerCase(); gambar(); }, 120);
@@ -88,20 +72,22 @@ Hal['sa-toko'] = {
       isi: '<form class="stack" data-f><div class="fgrid"><div class="field"><label>Nama toko *</label><input class="inp" name="nama" required value="' + esc(t.nama || '') + '"></div>' +
         '<div class="field"><label>Kode toko</label><input class="inp" name="kode" value="' + esc(t.kode || '') + '" ' + (baru ? 'placeholder="otomatis dari nama"' : 'readonly') + '></div>' +
         '<div class="field"><label>Nama pemilik</label><input class="inp" name="pemilik" value="' + esc(t.pemilik || '') + '"></div><div class="field"><label>No. WA</label><input class="inp" name="no_hp" inputmode="tel" value="' + esc(F.hp(t.no_hp || '')) + '"></div>' +
-        '<div class="field"><label>Email</label><input class="inp" name="email" type="email" value="' + esc(t.email || '') + '"></div><div class="field"><label>Harga per bulan (Rp)</label><input class="inp num" name="harga_bulanan" inputmode="numeric" value="' + esc(t.harga_bulanan || '') + '" placeholder="bawaan sistem"></div>' +
+        '<div class="field full"><label>Email Google pemilik</label><input class="inp" name="email" type="email" value="' + esc(t.email || '') + '"><div class="hint">' + (baru ? 'Dipakai pemilik untuk masuk dengan Google bila akun pemilik dibuat di bawah.' : 'Email kontak toko. Email akun masuk diubah di menu Pengguna.') + '</div></div>' +
         '<div class="field full"><label>Alamat</label><input class="inp" name="alamat" value="' + esc(t.alamat || '') + '"></div><div class="field full"><label>Catatan</label><input class="inp" name="catatan" value="' + esc(t.catatan || '') + '"></div></div>' +
+        (baru ? '<div class="banner info small">' + ic('shield') + '<div>Toko baru langsung <b>aktif selamanya</b>. Biasanya toko dibuat sendiri oleh pembeli lewat kode akses; form ini untuk toko yang Anda siapkan sendiri.</div></div>' : '') +
         (baru ? '<div class="card flat" style="background:var(--line-2)"><div class="card-title">' + ic('user') + 'Akun pemilik (opsional)</div><div class="fgrid"><div class="field"><label>Username</label><input class="inp" name="o_username" autocapitalize="none" placeholder="mis. tbmaju"></div><div class="field"><label>Nama</label><input class="inp" name="o_nama"></div></div><label class="check"><input type="checkbox" name="o_wa" checked> Kirim info akun ke WA pemilik otomatis</label></div>' : '') +
         '</form>' +
-        (!baru ? '<div class="card mt"><div class="card-title">' + ic('calendar') + 'Masa aktif & status</div><div class="row wrap gap-s"><span>Sekarang: ' + UI.badgeStatus(t.status) + ' s/d <b>' + F.tgl(t.aktif_sampai) + '</b></span></div><div class="row wrap gap-s mt"><button class="btn sm" data-tb="30">+30 hari</button><button class="btn sm" data-tb="90">+90 hari</button><button class="btn sm" data-tb="365">+1 tahun</button>' +
-          '<input type="date" class="inp sm" data-tgl style="width:160px" value="' + esc(t.aktif_sampai || '') + '"><button class="btn sm" data-set>Set tanggal</button></div><div class="row wrap gap-s mt"><span class="small muted">Ubah status:</span>' + ['AKTIF', 'UJI_COBA', 'NONAKTIF'].map(s => '<button class="btn sm ' + (s === 'NONAKTIF' ? 'ghost danger-text' : '') + '" data-ss="' + s + '">' + s.replace('_', ' ').toLowerCase() + '</button>').join('') + '</div>' +
-          '<div class="small muted mt">Status TENGGANG dan HABIS dihitung otomatis dari tanggal aktif. NONAKTIF langsung mengeluarkan semua pengguna toko.</div></div>' : ''),
+        (!baru ? '<div class="card mt"><div class="card-title">' + ic('shield') + 'Lisensi & status</div><div class="row wrap gap-s"><span>Sekarang: ' + UI.badgeStatus(t.status) + (t.selamanya ? ' <span class="badge violet">Selamanya</span>' : t.aktif_sampai ? ' s/d <b>' + F.tgl(t.aktif_sampai) + '</b>' : '') + '</span></div>' +
+          '<div class="row wrap gap-s mt">' + (t.selamanya || t.status_dasar === 'NONAKTIF' ? '' : '<button class="btn sm" data-sel style="background:var(--lime);color:#1F1F1F;border-color:transparent">' + ic('shield') + 'Jadikan selamanya</button>') +
+          (t.status_dasar === 'NONAKTIF' ? '<button class="btn sm primary" data-ss="AKTIF">' + ic('check') + 'Aktifkan kembali</button>' : '<button class="btn sm ghost danger-text" data-ss="NONAKTIF">' + ic('lock') + 'Nonaktifkan toko</button>') + '</div>' +
+          '<div class="small muted mt">Nonaktifkan untuk memblokir toko (mis. bukan pembeli sah). Semua pengguna toko langsung keluar; data tetap aman dan bisa diaktifkan kembali.</div></div>' : ''),
       kaki: '<button class="btn primary" data-s>' + ic('check') + (baru ? 'Buat toko' : 'Simpan') + '</button>'
     });
     const f = $('[data-f]', m.el);
     $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
       if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
-      const data = { id_toko: t.id_toko, nama: d.nama, kode: d.kode, pemilik: d.pemilik, no_hp: d.no_hp, email: d.email, alamat: d.alamat, catatan: d.catatan, harga_bulanan: d.harga_bulanan };
+      const data = { id_toko: t.id_toko, nama: d.nama, kode: d.kode, pemilik: d.pemilik, no_hp: d.no_hp, email: d.email, alamat: d.alamat, catatan: d.catatan };
       if (baru && d.o_username) data.owner = { username: d.o_username.trim().toLowerCase(), nama: d.o_nama || d.pemilik, no_hp: d.no_hp, kirimWa: !!f.o_wa.checked };
       if (baru) UI.toast('Membuat spreadsheet toko… (±10 detik)', '', 6000);
       const r = await API.call('sa.toko.simpan', data);
@@ -109,10 +95,173 @@ Hal['sa-toko'] = {
       API.lupakan('sa.'); selesai && selesai(true);
       if (r.akun) SA.infoAkun(r.akun, data.owner.nama, d.no_hp);
     });
-    const ubah = async patch => { try { const r = await API.call('sa.toko.status', Object.assign({ id_toko: t.id_toko }, patch)); UI.toast(r.toko.nama + ': ' + r.toko.status.toLowerCase() + ' s/d ' + F.tgl(r.toko.aktif_sampai), 'ok', 4000); API.lupakan('sa.'); m.tutup(); selesai && selesai(true); } catch (e) { UI.toast(e.message, 'bad'); } };
-    $$('[data-tb]', m.el).forEach(b => b.onclick = () => ubah({ tambah_hari: +b.dataset.tb }));
-    const st = $('[data-set]', m.el); if (st) st.onclick = () => ubah({ aktif_sampai: $('[data-tgl]', m.el).value });
+    const ubah = async patch => { try { const r = await API.call('sa.toko.status', Object.assign({ id_toko: t.id_toko }, patch)); UI.toast(r.toko.nama + ': ' + r.toko.status.toLowerCase().replace('_', ' ') + (r.toko.selamanya ? ' selamanya' : ' s/d ' + F.tgl(r.toko.aktif_sampai)), 'ok', 4000); API.lupakan('sa.'); m.tutup(); selesai && selesai(true); } catch (e) { UI.toast(e.message, 'bad'); } };
+    const sel = $('[data-sel]', m.el); if (sel) sel.onclick = async () => { if (await UI.konfirmasi('Jadikan <b>' + esc(t.nama) + '</b> aktif <b>selamanya</b>? Toko tidak punya tanggal akhir dan tidak ditagih.', { ok: 'Jadikan selamanya' })) ubah({ selamanya: true }); };
     $$('[data-ss]', m.el).forEach(b => b.onclick = async () => { if (b.dataset.ss === 'NONAKTIF' && !(await UI.konfirmasi('Nonaktifkan <b>' + esc(t.nama) + '</b>? Semua pengguna toko langsung keluar.', { bahaya: true, ok: 'Nonaktifkan' }))) return; ubah({ status: b.dataset.ss }); });
+  }
+};
+
+/* ---------------- KODE AKSES (jual putus "akses selamanya") ---------------- */
+// Pembeli di Lynk.id otomatis dapat 1 kode unik lewat webhook (WA + email). Kode manual tetap bisa dibuat di sini.
+Hal['sa-kode'] = {
+  judul: 'Kode akses',
+  render(el) {
+    el.innerHTML = '<div class="stack"><div class="grid g4" data-kpi>' + UI.skel(1, 96).repeat(4) + '</div>' +
+      '<div data-lynk>' + UI.skel(1, 150) + '</div>' +
+      '<div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari 4 huruf akhir, pembeli, email, toko"></div>' +
+      '<select class="inp sm" data-st style="width:auto"><option value="">Semua kode</option><option value="BARU">Belum dipakai</option><option value="TERPAKAI">Sudah dipakai</option><option value="BATAL">Dibatalkan</option></select>' +
+      '<select class="inp sm" data-sb style="width:auto"><option value="">Semua sumber</option><option value="LYNK">Lynk</option><option value="MANUAL">Manual</option></select>' +
+      '<span class="grow"></span><button class="btn sm" data-baru>' + ic('plus') + 'Buat kode manual</button></div><div data-tbl>' + UI.skel(6) + '</div></div>';
+    let d = { kode: [], hitung: {} }, q = '', st = '', sb = '';
+    const label = { BARU: 'Belum dipakai', TERPAKAI: 'Terpakai', BATAL: 'Dibatalkan' };
+    const badge = s => '<span class="badge ' + ({ BARU: 'info', TERPAKAI: 'ok', BATAL: '' }[s] || '') + '">' + (label[s] || s) + '</span>';
+    const gambar = () => {
+      const h = d.hitung || {};
+      const kpi = (ikon, lbl, val, cap, warna) => '<div class="kpi stat"><div class="lbl"><span class="ki"' + (warna ? ' style="background:' + warna + '"' : '') + '>' + ic(ikon) + '</span>' + lbl + '</div><div class="val">' + val + '</div><div class="delta muted">' + cap + '</div></div>';
+      $('[data-kpi]', el).innerHTML = kpi('zap', 'Pesanan Lynk', F.angka(h.lynk || 0), 'kode otomatis bulan ini', 'var(--primary-soft)') + kpi('tag', 'Belum dipakai', F.angka(h.BARU || 0), 'menunggu aktivasi', 'var(--info-soft)') +
+        kpi('store', 'Terpakai', F.angka(h.TERPAKAI || 0), F.angka(h.bulanIni || 0) + ' aktivasi bulan ini', 'var(--success-soft)') + kpi('x', 'Dibatalkan', F.angka(h.BATAL || 0), 'tidak bisa dipakai');
+      Tabel.render($('[data-tbl]', el), {
+        kunci: 'sakode', kosong: 'Belum ada kode. Kode muncul otomatis saat ada pesanan Lynk, atau buat manual.', ikonKosong: 'tag',
+        baris: d.kode.filter(k => (!st || k.status === st) && (!sb || (k.sumber || 'MANUAL') === sb) && (!q || [k.ujung, k.catatan, k.pembeli, k.email_pembeli, k.hp_pembeli, k.dipakai_email, k.nama_toko, k.ref_order].join(' ').toLowerCase().includes(q))),
+        kolom: [
+          { k: 'ujung', label: 'Kode', f: k => '<b style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;white-space:nowrap">MK-····-' + esc(k.ujung) + '</b><div class="tiny">' + (k.sumber === 'LYNK' ? '<span class="badge violet">Lynk</span>' : '<span class="muted">Manual</span>') + '</div>' },
+          { k: 'status', label: 'Status', f: k => badge(k.status) },
+          { k: 'pembeli', label: 'Pembeli', f: k => (k.pembeli || k.email_pembeli || k.hp_pembeli) ? '<b>' + esc(k.pembeli || '-') + '</b><div class="tiny muted">' + esc([k.email_pembeli, k.hp_pembeli].filter(Boolean).join(' · ')) + '</div>' : (k.catatan ? esc(k.catatan) : '<span class="muted">-</span>') },
+          { k: 'kirim', label: 'Dikirim', cls: 'hide-mobile', f: k => k.kirim && k.kirim !== '-' ? '<span class="badge ok">' + esc(k.kirim) + '</span>' : k.kirim === '-' ? '<span class="badge bad">Tidak terkirim</span>' : '<span class="muted">manual</span>' },
+          { k: 'nama_toko', label: 'Dipakai untuk', f: k => k.status === 'TERPAKAI' ? '<b>' + esc(k.nama_toko || '-') + '</b><div class="tiny muted">' + esc(k.dipakai_email || '') + ' · ' + F.tglJam(k.dipakai_at) + '</div>' : '<span class="muted">-</span>' },
+          { k: 'dibuat', label: 'Dibuat', cls: 'hide-mobile', f: k => F.tglJam(k.dibuat) + (k.ref_order ? '<div class="tiny muted">' + esc(k.ref_order) + '</div>' : k.oleh ? '<div class="tiny muted">' + esc(k.oleh) + '</div>' : '') },
+          { k: 'x', label: '', f: k => k.status === 'BARU' && k.id_kode !== 'KDADEMO' ? '<div class="row gap-s" style="flex-wrap:nowrap"><button class="btn sm" data-ku="' + esc(k.id_kode) + '">' + ic('send') + 'Kirim ulang</button><button class="btn sm ghost icon danger-text" data-bt="' + esc(k.id_kode) + '" title="Batalkan kode" aria-label="Batalkan kode">' + ic('x') + '</button></div>' : '' }
+        ],
+        setelah: box => {
+          $$('[data-bt]', box).forEach(b => b.onclick = async () => {
+            const k = d.kode.find(x => x.id_kode === b.dataset.bt);
+            if (!(await UI.konfirmasi('Batalkan kode <b>MK-····-' + esc(k.ujung) + '</b>' + (k.pembeli ? ' milik ' + esc(k.pembeli) : '') + '? Kode tidak bisa dipakai lagi.', { bahaya: true, ok: 'Batalkan kode' }))) return;
+            try { await API.call('sa.kode.batal', { id_kode: k.id_kode }); UI.toast('Kode dibatalkan', 'ok'); muat(); } catch (e) { UI.toast(e.message, 'bad'); }
+          });
+          $$('[data-ku]', box).forEach(b => b.onclick = () => this.kirimUlang(d.kode.find(x => x.id_kode === b.dataset.ku), muat));
+        }
+      });
+    };
+    const muat = () => API.call('sa.kode.list', {}, { solo: true }).then(r => { d = r; if (el.isConnected) gambar(); }).catch(e => { if (el.isConnected) $('[data-tbl]', el).innerHTML = UI.kosong(e.message, 'alert'); });
+    const muatLynk = () => API.call('sa.lynk.info', {}, { solo: true }).then(r => { if (el.isConnected) this.kartuLynk($('[data-lynk]', el), r, () => { muatLynk(); muat(); }); }).catch(e => { if (el.isConnected) $('[data-lynk]', el).innerHTML = '<div class="banner danger small">' + ic('alert') + '<div>' + esc(e.message) + '</div></div>'; });
+    $('[data-q]', el).oninput = debounce(e => { q = e.target.value.toLowerCase(); gambar(); }, 120);
+    $('[data-st]', el).onchange = e => { st = e.target.value; gambar(); };
+    $('[data-sb]', el).onchange = e => { sb = e.target.value; gambar(); };
+    $('[data-baru]', el).onclick = () => this.buat(muat);
+    muat(); muatLynk();
+  },
+  urlWebhook(kunci) {
+    const g = window.GAS_URL || 'https://script.google.com/macros/s/ID-DEPLOY-ANDA/exec';
+    return g + (g.includes('?') ? '&' : '?') + 'aksi=lynk&k=' + kunci;
+  },
+  /** Teks statis untuk kolom pesan setelah pembelian di produk Lynk (kodenya dikirim terpisah oleh sistem) */
+  teksLynk(r) {
+    const url = (r.app_url || App.appUrl()).replace(/\/?$/, '/');
+    return 'Terima kasih sudah membeli MaterialKu! 🙏\n' +
+      'Aktifkan toko (sekali saja):\n1. Buka ' + url + '\n2. Ketuk "Lanjutkan dengan Google", pilih Gmail yang SAMA dengan email saat membeli\n3. Isi nama toko, selesai\n' +
+      'Kode cadangan juga dikirim ke email Anda (cek Spam/Promosi).' + (r.wa_admin ? ' Bantuan: wa.me/' + hp62(r.wa_admin) : '');
+  },
+  kartuLynk(box, r, segarkan) {
+    const t = r.terakhir || {}, url = this.urlWebhook(r.kunci);
+    const st = {
+      TES: ['ok', 'Tes dari Lynk diterima', 'Sambungan berhasil. Pesanan berikutnya otomatis dibuatkan kode.'],
+      KODE_DIBUAT: ['ok', 'Kode ' + (t.kode || '') + ' dibuat', 'Pesanan ' + (t.order || '-') + ' · dikirim lewat ' + (t.kirim || '-') + (t.email ? ' · ' + t.email : '')],
+      GANDA: ['info', 'Kiriman ulang dari Lynk', 'Pesanan ' + (t.order || '-') + ' sudah punya kode ' + (t.kode || '') + ', tidak dibuat dobel.'],
+      DILEWATI: ['', 'Pesanan dilewati', t.alasan === 'produk lain' ? 'Produk "' + (t.produk || '-') + '" tidak cocok dengan saringan produk di Pengaturan.' : String(t.alasan || '')],
+      GAGAL: ['bad', 'Kode tidak bisa dibuat', String(t.alasan || '') + (t.kolom && t.kolom.length ? '. Kolom yang diterima: ' + t.kolom.join(', ') : '')]
+    }[t.hasil];
+    const peringatan = [];
+    if (r.google === false) peringatan.push('<b>google client id</b> belum diisi di Pengaturan, jadi pembeli belum bisa masuk dengan Google.');
+    if (!r.produk) peringatan.push('Saringan <b>lynk produk</b> kosong: semua pesanan di akun Lynk ini dibuatkan kode MaterialKu. Isi (mis. MaterialKu) bila akun Lynk menjual produk lain.');
+    if (!r.app_url) peringatan.push('Alamat aplikasi (<b>app url</b>) belum diisi di Pengaturan, jadi tautan aktivasi di pesan belum lengkap.');
+    if (r.email_sisa != null && r.email_sisa < 10) peringatan.push('Kuota email hari ini tinggal <b>' + F.angka(r.email_sisa) + '</b>. Kode cadangan bisa tertunda, tetapi pembeli tetap bisa aktivasi lewat Google dengan email pembelian.');
+    box.innerHTML = '<div class="card"><div class="card-title">' + ic('zap') + 'Kode otomatis dari Lynk' + (st ? '<span class="badge ' + st[0] + '">' + (t.hasil === 'GAGAL' ? 'Perlu dicek' : 'Tersambung') + '</span>' : '<span class="badge">Belum tersambung</span>') + '</div>' +
+      '<p class="small muted" style="margin:0 0 10px">Setiap pesanan yang <b>sudah dibayar</b> di Lynk langsung dicatat atas email pembeli. Pembeli cukup ketuk <b>Lanjutkan dengan Google</b> memakai email itu; kode cadangan dikirim ke emailnya. Tanpa kirim manual, tanpa Fonnte.</p>' +
+      (st ? '<div class="banner small ' + (st[0] === 'bad' ? 'danger' : st[0] === 'ok' ? 'success' : 'info') + '">' + ic(st[0] === 'bad' ? 'alert' : 'check') + '<div><b>' + esc(st[1]) + '</b> · ' + F.tglJam(t.waktu) + '<br>' + esc(st[2]) + '</div></div>' : '') +
+      peringatan.map(p => '<div class="banner small mt-s">' + ic('alert') + '<div>' + p + '</div></div>').join('') +
+      '<div class="field mt"><label>URL webhook (tempel di Lynk)</label><div class="lynk-url" data-url>' + esc(url) + '</div><div class="hint">Rahasiakan URL ini: siapa pun yang tahu bisa membuat kode. Bila bocor, ketuk <b>Ganti kunci</b> lalu tempel URL baru di Lynk.</div></div>' +
+      '<div class="row wrap gap-s mt-s"><button class="btn sm primary" data-cu>' + ic('copy') + 'Salin URL</button><button class="btn sm" data-tl>' + ic('copy') + 'Salin teks pesan Lynk</button><button class="btn sm ghost" data-gk>' + ic('refresh') + 'Ganti kunci</button>' +
+      (API.demo() ? '<button class="btn sm" data-sim style="background:var(--lime);color:#1F1F1F;border-color:transparent">' + ic('zap') + 'Simulasikan pesanan Lynk</button>' : '') + '</div>' +
+      '<details class="mt"><summary class="small bold" style="cursor:pointer">Cara memasang di Lynk (sekali saja)</summary><ol class="small" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px">' +
+      '<li>Buka Lynk.id → <b>Settings</b> → <b>Integrations</b> → <b>Webhook</b>.</li><li>Tempel <b>URL webhook</b> di atas → <b>Save URL</b>.</li>' +
+      '<li>Ketuk <b>Test URL</b>. Kartu ini berubah menjadi <b>Tes dari Lynk diterima</b> (muat ulang halaman ini).</li>' +
+      '<li>Edit produk MaterialKu → <b>Platform: Other (link)</b> → isi <code>' + esc((r.app_url || App.appUrl()).replace(/\/?$/, '/')) + '#aktivasi</code>.</li>' +
+      '<li>Isi <b>Custom Message</b> dengan <b>teks pesan Lynk</b> (tombol Salin di atas, di bawah 400 huruf).</li>' +
+      '<li>Opsional: nyalakan <b>Enable Whatsapp notification</b> (Rp600/transaksi) agar link juga sampai ke WA pembeli.</li>' +
+      '<li>Judul produk harus memuat kata di <b>lynk produk</b> (Pengaturan). Satu akun Lynk menjual beberapa aplikasi? Webhook Lynk hanya satu per akun: tempel URL Lynk Hub di Lynk, lalu URL ini masuk daftar tujuan Hub.</li></ol></details></div>';
+    $('[data-cu]', box).onclick = () => UI.salin(url);
+    $('[data-tl]', box).onclick = () => UI.salin(this.teksLynk(r));
+    $('[data-gk]', box).onclick = async () => {
+      if (!(await UI.konfirmasi('Buat kunci baru? URL lama langsung <b>tidak berlaku</b>. Setelah ini, tempel URL baru di Lynk agar pesanan tetap dibuatkan kode.', { ok: 'Ganti kunci' }))) return;
+      try { await API.call('sa.lynk.kunci', {}); UI.toast('Kunci diganti. Tempel URL baru di Lynk.', 'ok', 4000); segarkan(); } catch (e) { UI.toast(e.message, 'bad'); }
+    };
+    const sim = $('[data-sim]', box);
+    if (sim) sim.onclick = e => UI.sibuk(e.currentTarget, async () => {
+      const d = await API.call('sa.demo.lynk', {});
+      UI.toast('Pesanan contoh masuk atas ' + (d.email || 'email pembeli') + '. Coba: keluar → Lanjutkan dengan Google → isi email itu.', 'ok', 7000);
+      segarkan();
+    }).catch(() => { });
+  },
+  buat(selesai) {
+    const m = UI.modal({
+      judul: 'Buat kode manual', ukuran: 'sm',
+      isi: '<form class="stack" data-f><div class="banner info small">' + ic('shield') + '<div>Kode berlaku <b>selamanya</b>, sekali pakai untuk satu toko. Untuk pembeli di luar Lynk (transfer langsung, reseller).</div></div>' +
+        '<div class="field"><label>Nama pembeli</label><input class="inp" name="nama" placeholder="opsional"></div>' +
+        '<div class="fgrid"><div class="field"><label>No. WA pembeli</label><input class="inp" name="wa" inputmode="tel" placeholder="0812xxxxxxxx"></div><div class="field"><label>Email pembeli</label><input class="inp" name="email" type="email" autocapitalize="none" placeholder="nama@gmail.com"></div></div>' +
+        '<div class="field"><label>Catatan</label><input class="inp" name="catatan" placeholder="mis. no. pesanan / transfer BCA"></div>' +
+        '<label class="check"><input type="checkbox" name="kirim" checked> Kirim kode otomatis ke WA/email pembeli</label>' +
+        '<div class="err small" data-err></div></form>',
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('tag') + 'Buat kode</button>'
+    });
+    const f = $('[data-f]', m.el);
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
+      const v = Object.fromEntries(new FormData(f));
+      const kirim = !!v.kirim && !!(v.wa || v.email);
+      const r = await API.call('sa.kode.buat', { jumlah: 1, nama: v.nama, hp: v.wa, email: v.email, catatan: v.catatan, kirim });
+      m.tutup(); selesai && selesai();
+      this.hasil(r, v);
+    }).catch(ex => { $('[data-err]', m.el).textContent = ex.message; });
+  },
+  kirimUlang(k, selesai) {
+    const m = UI.modal({
+      judul: 'Kirim ulang kode', ukuran: 'sm',
+      isi: '<form class="stack" data-f><p class="small muted" style="margin:0">Kode lama <b>MK-····-' + esc(k.ujung) + '</b> dibatalkan, lalu kode baru dikirim ke pembeli. Perbaiki nomor/email bila salah ketik.</p>' +
+        '<div class="field"><label>Nama pembeli</label><input class="inp" name="nama" value="' + esc(k.pembeli || '') + '"></div>' +
+        '<div class="fgrid"><div class="field"><label>No. WA</label><input class="inp" name="hp" inputmode="tel" value="' + esc(k.hp_pembeli || '') + '"></div><div class="field"><label>Email</label><input class="inp" name="email" type="email" autocapitalize="none" value="' + esc(k.email_pembeli || '') + '"></div></div>' +
+        '<div class="err small" data-err></div></form>',
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('send') + 'Kirim kode baru</button>'
+    });
+    const f = $('[data-f]', m.el);
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
+      const v = Object.fromEntries(new FormData(f));
+      const r = await API.call('sa.kode.kirimUlang', { id_kode: k.id_kode, nama: v.nama, hp: v.hp, email: v.email });
+      m.tutup(); selesai && selesai();
+      this.hasil({ kode: [{ kode: r.kode, label: 'selamanya' }], app_url: r.app_url, kirim: r.kirim }, { nama: v.nama, wa: v.hp });
+    }).catch(ex => { $('[data-err]', m.el).textContent = ex.message; });
+  },
+  pesanWa(kode, r, nama) {
+    const url = (r.app_url || App.appUrl()).replace(/\/?$/, '/');
+    return 'Halo' + (nama ? ' ' + nama : '') + ', terima kasih sudah membeli *MaterialKu* 🙏\n\n' +
+      'Kode akses Anda: *' + kode + '*\nMasa aktif: *selamanya* (sekali bayar, tanpa biaya bulanan)\n\n' +
+      'Cara mengaktifkan toko:\n1. Buka ' + url + '#aktivasi=' + kode + '\n2. Isi email Google (Gmail) Anda dan nama toko\n3. Ketuk *Aktifkan toko*, tunggu ±15 detik\n\n' +
+      'Setelah aktif, masuk dengan tombol *Lanjutkan dengan Google* memakai email tadi. Satu kode untuk satu toko, jangan dibagikan.';
+  },
+  hasil(r, v) {
+    const k = r.kode[0], terkirim = r.kirim && r.kirim !== '-';
+    const m = UI.modal({
+      judul: terkirim ? 'Kode terkirim ke pembeli' : 'Kode siap dikirim', ukuran: 'sm', wajib: !terkirim,
+      isi: (terkirim ? '<div class="banner success small">' + ic('check') + '<div>Sistem sudah mengirim kode ini lewat <b>' + esc(r.kirim) + '</b>.' + (/Email/.test(r.kirim) ? ' Minta pembeli memeriksa folder Spam/Promosi bila email belum terlihat.' : '') + '</div></div>' :
+        '<div class="banner small">' + ic('alert') + '<div>Kode utuh hanya tampil <b>sekali ini</b>. Salin atau kirim sekarang sebelum menutup jendela.</div></div>') +
+        '<div class="kode-hasil mt"><div class="kd"><div style="min-width:0"><b>' + esc(k.kode) + '</b><div class="tiny muted">selamanya</div></div><button class="btn sm" data-sk title="Salin kode">' + ic('copy') + 'Salin</button></div></div>' +
+        '<div class="field mt"><label>Pesan untuk pembeli</label><pre class="wa-pratinjau">' + esc(this.pesanWa(k.kode, r, v.nama)) + '</pre></div>',
+      kaki: (v.wa ? '<button class="btn ' + (terkirim ? '' : 'success') + '" data-kirim>' + ic('wa') + 'Kirim lewat WA saya</button>' : '<button class="btn" data-sp>' + ic('copy') + 'Salin pesan</button>') + '<button class="btn primary" data-t>Selesai</button>'
+    });
+    $('[data-sk]', m.el).onclick = () => UI.salin(k.kode);
+    const sp = $('[data-sp]', m.el); if (sp) sp.onclick = () => UI.salin(this.pesanWa(k.kode, r, v.nama));
+    const kr = $('[data-kirim]', m.el); if (kr) kr.onclick = () => window.open('https://wa.me/' + hp62(v.wa) + '?text=' + encodeURIComponent(this.pesanWa(k.kode, r, v.nama)), '_blank', 'noopener');
+    $('[data-t]', m.el).onclick = async () => { if (terkirim || await UI.konfirmasi('Sudah menyalin atau mengirim kodenya? Setelah ditutup, kode utuh tidak bisa dilihat lagi.', { ok: 'Sudah, tutup' })) m.tutup(); };
   }
 };
 
@@ -317,12 +466,13 @@ Hal['sa-setting'] = {
     API.call('sa.setting.get', {}, { solo: true }).then(d => this.gambar(el, d)).catch(e => { el.innerHTML = UI.kosong(e.message, 'alert'); });
   },
   gambar(el, d) {
-    const lewati = ['NOTIF_MATRIKS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF', 'TERBIT_OTOMATIS'];
+    // Model jual putus: setelan & kejadian tagihan bulanan disembunyikan (nilainya tetap tersimpan, tidak dipakai)
+    const lewati = ['NOTIF_MATRIKS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF', 'TERBIT_OTOMATIS', 'REKENING', 'HARGA_BULANAN', 'MASA_UJI_HARI', 'MASA_TENGGANG_HARI', 'HARI_JATUH_TEMPO'];
+    const evTagihan = ['TAGIHAN_TERBIT', 'TAGIHAN_PENGINGAT', 'PEMBAYARAN_STATUS', 'BUKTI_MASUK'];
     el.innerHTML = '<div class="grid g2 g-1m" style="align-items:start"><form class="card stack" data-f><div class="card-title">' + ic('settings') + 'Pengaturan umum</div>' +
       d.daftar.filter(x => !lewati.includes(x.kunci)).map(x => '<div class="field"><label>' + esc(x.kunci.replace(/_/g, ' ').toLowerCase()) + '</label>' + (x.kunci === 'REKENING' ? '<textarea class="inp" rows="3" name="' + x.kunci + '">' + esc(d.nilai[x.kunci] || '') + '</textarea>' : '<input class="inp" name="' + x.kunci + '" value="' + esc(d.nilai[x.kunci] || '') + '">') + '<div class="hint">' + esc(x.keterangan) + '</div></div>').join('') +
-      '<label class="check"><input type="checkbox" name="TERBIT_OTOMATIS" ' + (d.nilai.TERBIT_OTOMATIS !== '0' ? 'checked' : '') + '> Terbitkan tagihan bulan depan otomatis setiap tanggal 25</label>' +
       '<div class="card-title mt">' + ic('bell') + 'Notifikasi</div><label class="check"><input type="checkbox" name="NOTIF_WA_AKTIF" ' + (d.nilai.NOTIF_WA_AKTIF !== '0' ? 'checked' : '') + '> WhatsApp aktif</label><label class="check"><input type="checkbox" name="NOTIF_EMAIL_AKTIF" ' + (d.nilai.NOTIF_EMAIL_AKTIF !== '0' ? 'checked' : '') + '> Email aktif (sisa kuota hari ini: ' + d.info.emailSisa + ')</label>' +
-      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kejadian</th><th class="r">WA</th><th class="r">Email</th></tr></thead><tbody>' + d.events.map(ev => '<tr><td>' + esc(ev.label) + '</td><td class="r"><input type="checkbox" data-ev="' + ev.kode + '" data-k="wa" ' + (ev.wa ? 'checked' : '') + '></td><td class="r"><input type="checkbox" data-ev="' + ev.kode + '" data-k="email" ' + (ev.email ? 'checked' : '') + '></td></tr>').join('') + '</tbody></table></div>' +
+      '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kejadian</th><th class="r">WA</th><th class="r">Email</th></tr></thead><tbody>' + d.events.filter(ev => !evTagihan.includes(ev.kode)).map(ev => '<tr><td>' + esc(ev.label) + '</td><td class="r"><input type="checkbox" data-ev="' + ev.kode + '" data-k="wa" ' + (ev.wa ? 'checked' : '') + '></td><td class="r"><input type="checkbox" data-ev="' + ev.kode + '" data-k="email" ' + (ev.email ? 'checked' : '') + '></td></tr>').join('') + '</tbody></table></div>' +
       '<button class="btn primary" data-s style="align-self:flex-start">' + ic('check') + 'Simpan pengaturan</button></form>' +
       '<div class="stack"><form class="card stack" data-r><div class="card-title">' + ic('lock') + 'Rahasia (Script Properties)</div>' +
       d.rahasia.map(r => '<div class="field"><label>' + esc(r.kunci) + ' ' + (r.ada ? '<span class="badge ok">tersimpan</span>' : '<span class="badge warn">belum diisi</span>') + '</label><input class="inp" name="' + r.kunci + '" type="password" autocomplete="off" placeholder="' + esc(r.ada ? r.samaran + ' (kosongkan = tidak diubah)' : 'tempel token di sini') + '"><div class="hint">Disimpan di Script Properties server, tidak pernah dikirim balik ke browser. Ketik __HAPUS__ untuk menghapus.</div></div>').join('') +
@@ -333,7 +483,8 @@ Hal['sa-setting'] = {
     f.onsubmit = e => {
       e.preventDefault();
       const nilai = Object.fromEntries(new FormData(f));
-      ['TERBIT_OTOMATIS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF'].forEach(k => nilai[k] = f[k].checked ? '1' : '0');
+      ['NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF'].forEach(k => nilai[k] = f[k].checked ? '1' : '0');
+      nilai.TERBIT_OTOMATIS = '0';
       const matriks = {}; $$('[data-ev]', f).forEach(c => { (matriks[c.dataset.ev] = matriks[c.dataset.ev] || {})[c.dataset.k] = c.checked; });
       UI.sibuk($('[data-s]', f), async () => { await API.call('sa.setting.simpan', { nilai, matriks }); UI.toast('Pengaturan sistem disimpan', 'ok'); });
     };

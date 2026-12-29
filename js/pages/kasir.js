@@ -251,7 +251,7 @@ const Kasir = {
     const s = Kasir.st;
     Kasir.bersihkanNol();
     if (!s.items.length) return UI.toast('Nota masih kosong', 'warn');
-    if (!App.bolehTulis()) return App.tandaiHabis('Masa langganan habis. Bayar tagihan di menu Langganan untuk membuka fitur simpan.');
+    if (!App.bolehTulis()) return App.tandaiHabis('Masa aktif toko habis. Hubungi admin untuk membuka fitur simpan.');
     const set = DB.pengaturan(), pel = s.id_pel ? DB.petaP[s.id_pel] : null;
     const st = { metode: 'TUNAI', pilih: 'TUNAI', diskon: 0, ongkir: num(s.ongkir), diterima: '', dp: '', jt: tambahHari(hariIni(), num(set.tempo_hari) || 30), kirim: !!s.kirim, catatan: s.catatan || '' };
     const kirim = Object.assign({ penerima: pel ? pel.nama : '', no_hp: pel ? F.hp(pel.no_hp) : '', alamat: pel ? pel.alamat || '' : '', tanggal: hariIni(), sopir: '', armada: '', catatan: '' }, s.kirim || {});

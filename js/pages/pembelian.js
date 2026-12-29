@@ -135,7 +135,7 @@ const Beli = {
       if (!items.length) return UI.toast('Tambahkan minimal satu barang', 'warn');
       const t = total(), dibayar = d.lunas ? t : Math.min(num(d.dibayar), t);
       if (t - dibayar > 0 && !d.id_supplier) return UI.toast('Pembelian tempo wajib memilih supplier', 'bad');
-      if (!App.bolehTulis()) return App.tandaiHabis('Masa langganan habis. Bayar tagihan untuk membuka fitur simpan.');
+      if (!App.bolehTulis()) return App.tandaiHabis('Masa aktif toko habis. Hubungi admin untuk membuka fitur simpan.');
       UI.sibuk(e.currentTarget, async () => {
         const sup = DB.petaS[d.id_supplier];
         const r = await API.call('pembelian.simpan', {

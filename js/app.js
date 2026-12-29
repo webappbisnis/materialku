@@ -1,18 +1,18 @@
-/* MaterialKu — kerangka aplikasi: login, router, shell, banner langganan, antrean nota */
+/* MaterialKu — kerangka aplikasi: login, router, shell, banner status toko, antrean nota */
 'use strict';
 const Hal = {};
 const MENU = {
   OWNER: [
     ['dashboard', 'Beranda', 'home'], ['kasir', 'Kasir', 'cart'], ['penjualan', 'Penjualan', 'receipt'], ['barang', 'Barang & Stok', 'box'],
     ['pembelian', 'Pembelian', 'truck'], ['hutang', 'Hutang Piutang', 'wallet'], ['kontak', 'Pelanggan & Supplier', 'users'],
-    ['keuangan', 'Kas & Pengeluaran', 'cash'], ['laporan', 'Laporan', 'chart'], ['-'], ['langganan', 'Langganan', 'card'], ['pengaturan', 'Pengaturan', 'settings']
+    ['keuangan', 'Kas & Pengeluaran', 'cash'], ['laporan', 'Laporan', 'chart'], ['-'], ['pengaturan', 'Pengaturan', 'settings']
   ],
   SUPERADMIN: [
-    ['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-user', 'Pengguna', 'users'], ['sa-tagihan', 'Tagihan', 'card'],
+    ['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-kode', 'Kode akses', 'tag'], ['sa-user', 'Pengguna', 'users'],
     ['sa-notif', 'Notifikasi', 'bell'], ['sa-migrasi', 'Migrasi data', 'upload'], ['-'], ['sa-setting', 'Pengaturan', 'settings']
   ]
 };
-const BNAV = { OWNER: [['dashboard', 'Beranda', 'home'], ['kasir', 'Kasir', 'cart'], ['barang', 'Barang', 'box'], ['hutang', 'Hutang', 'wallet']], SUPERADMIN: [['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-tagihan', 'Tagihan', 'card'], ['sa-user', 'Pengguna', 'users']] };
+const BNAV = { OWNER: [['dashboard', 'Beranda', 'home'], ['kasir', 'Kasir', 'cart'], ['barang', 'Barang', 'box'], ['hutang', 'Hutang', 'wallet']], SUPERADMIN: [['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-kode', 'Kode', 'tag'], ['sa-user', 'Pengguna', 'users']] };
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 const App = {
@@ -51,7 +51,14 @@ const App = {
     }
   },
 
-  /* ---------- Login ---------- */
+  /* ---------- Login: Google · sandi · kode akses ---------- */
+  konfig: () => LS.get('konfig') || {},
+  /** Browser bawaan aplikasi (WhatsApp, Instagram, Facebook, Line) diblokir Google untuk login */
+  dalamApp() {
+    const ua = navigator.userAgent || '';
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) return false;
+    return /; wv\)|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
+  },
   layarLogin(pesan) {
     App._shell = false;
     // Sisa tanda "Coba mode demo" membuat login dikirim ke server demo walau server asli sudah terhubung
@@ -59,19 +66,28 @@ const App = {
     // tombol "Coba mode demo" memasangnya lagi bila memang ingin mencoba.
     if (window.GAS_URL && LS.get('demo')) LS.del('demo');
     const demo = !window.GAS_URL;
-    $('#app').innerHTML = '<div class="login"><form class="login-card stack" autocomplete="on">' +
+    $('#app').innerHTML = '<div class="login"><div class="login-card stack">' +
       '<div class="brand"><div class="logo">' + ic('brick') + '</div><div>MaterialKu</div></div>' +
       '<p class="sub">Kelola toko bangunan dari satu layar</p>' +
-      '<div class="field"><label for="lu">Username</label><input id="lu" class="inp" name="username" autocomplete="username" autocapitalize="none" required></div>' +
+      '<div class="stack login-g hide" data-gblok><div class="banner info small">' + ic('shield') + '<div>Pemilik toko masuk dengan akun Google yang <b>emailnya dipakai saat membeli atau aktivasi</b>.</div></div>' +
+      '<div class="g-wrap" data-g></div><div class="err small" data-gerr></div></div>' +
+      '<div class="login-or"><span>belum punya akun?</span></div>' +
+      '<button type="button" class="btn block lg login-alt kode" data-aktivasi>' + ic('tag') + '<span>Punya kode akses? <b>Aktifkan di sini</b></span></button>' +
+      '<button type="button" class="btn ghost sm login-admin" data-pakai>' + ic('key') + 'Masuk dengan sandi (admin)</button>' +
+      '<form class="stack hide" data-f autocomplete="on"><div class="login-or"><span>masuk dengan sandi</span></div>' +
+      '<div class="field"><label for="lu">Email atau username</label><input id="lu" class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>' +
       '<div class="field"><label for="lp">Kata sandi</label><div class="pw"><input id="lp" class="inp" name="password" type="password" autocomplete="current-password" required><button type="button" class="btn ghost icon sm" data-eye aria-label="Lihat sandi">' + ic('eye') + '</button></div></div>' +
-      '<div class="err small" data-err style="color:var(--danger);min-height:18px">' + esc(pesan || '') + '</div>' +
-      '<button class="btn primary lg block" data-masuk>Masuk</button>' +
-      (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: <b>demo</b> / <b>demo123</b> · Super admin: <b>admin</b> / <b>admin123</b></div></div>' :
+      '<div class="err small" data-err>' + esc(pesan || '') + '</div>' +
+      '<button class="btn primary lg block" data-masuk>Masuk</button></form>' +
+      (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: ketuk <b>Lanjutkan dengan Google</b> → <b>pemilik.demo@gmail.com</b><br>Super admin: <b>Masuk dengan sandi</b> → <b>admin</b> / <b>admin123</b><br>Kode akses contoh: <b>MK-DEMO-2026</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
-      '<div class="login-foot small muted">Lupa sandi? Hubungi admin MaterialKu.<span class="tiny">v' + (window.APP_VERSI || '1.1.4') + '</span></div></form></div>';
-    const f = $('#app form');
+      '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.1') + '</span></div></div></div>';
+    const box = $('#app .login-card'), f = $('[data-f]', box);
+    const bukaForm = fokus => { f.classList.remove('hide'); $('[data-pakai]', box).classList.add('hide'); if (fokus) setTimeout(() => $('#lu') && $('#lu').focus(), 30); };
+    $('[data-pakai]', box).onclick = () => bukaForm(true);
     $('[data-eye]', f).onclick = () => { const i = $('#lp'); i.type = i.type === 'password' ? 'text' : 'password'; };
-    const dm = $('[data-demo]', f); if (dm) dm.onclick = () => { LS.set('demo', true); UI.toast('Mode demo aktif', 'ok'); $('#lu').value = 'demo'; $('#lp').value = 'demo123'; };
+    $('[data-aktivasi]', box).onclick = () => App.aktivasi();
+    const dm = $('[data-demo]', box); if (dm) dm.onclick = () => { LS.set('demo', true); UI.toast('Mode demo aktif', 'ok'); bukaForm(); $('#lu').value = 'demo'; $('#lp').value = 'demo123'; };
     f.onsubmit = async e => {
       e.preventDefault();
       const btn = $('[data-masuk]', f), err = $('[data-err]', f);
@@ -80,12 +96,172 @@ const App = {
       try {
         const r = await API.kirim({ action: 'auth.login', data: { username: f.username.value.trim(), password: f.password.value } });
         if (!r.success) throw new Error(r.message);
-        App.sesi = r.data; LS.set('sesi', App.sesi);
-        location.hash = App.peran() === 'OWNER' ? '#/dashboard' : '#/sa-dashboard';
-        App.mulai();
+        App.setelahMasuk(r.data);
       } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Masuk'; }
     };
-    setTimeout(() => $('#lu') && $('#lu').focus(), 50);
+    if (pesan) bukaForm(false);
+    if (demo) $('[data-pakai]', box).onclick = () => { bukaForm(true); $('#lu').value = 'admin'; $('#lp').value = 'admin123'; };
+    App.gambarMasukGoogle(App.konfig());
+    API.kirim({ action: 'auth.config' }).then(r => {
+      if (!r || !r.success) return;
+      const lama = JSON.stringify(App.konfig());
+      LS.set('konfig', r.data);
+      if (JSON.stringify(r.data) !== lama && !App._shell && $('[data-gblok]')) App.gambarMasukGoogle(r.data);
+    }).catch(() => { });
+    // Tautan produk Lynk (.../#aktivasi) → arahkan ke tombol Google; tautan berkode (#aktivasi=MK-XXXX-XXXX) → formulir kode
+    const ha = location.hash.match(/^#aktivasi(?:=([A-Za-z0-9-]+))?/);
+    if (ha) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e2) { } App.bukaAktivasi(ha[1] || ''); }
+  },
+  bukaAktivasi(kode) {
+    if (kode) return App.aktivasi(kode);
+    const sub = $('#app .login-card .sub');
+    if (!sub || $('[data-pembeli]')) return;
+    sub.insertAdjacentHTML('afterend', '<div class="banner success small" data-pembeli>' + ic('check') + '<div><b>Sudah membeli MaterialKu?</b> Ketuk <b>Lanjutkan dengan Google</b>, lalu pilih akun Google dengan <b>email yang sama dengan email saat membeli</b>. Toko langsung disiapkan, tanpa kode.</div></div>');
+  },
+  /** Tombol Google (Google Identity Services). Disembunyikan bila admin belum mengisi Client ID. */
+  gambarMasukGoogle(k) {
+    const blok = $('[data-gblok]'); if (!blok) return;
+    const el = $('[data-g]', blok), err = $('[data-gerr]', blok), demo = API.demo();
+    const beli = $('[data-beli]');
+    const link = k.link_beli || (k.wa_admin ? 'https://wa.me/' + hp62(k.wa_admin) + '?text=' + encodeURIComponent('Halo, saya ingin membeli MaterialKu untuk toko saya.') : '');
+    if (beli) beli.innerHTML = link ? 'Belum punya kode? <a href="' + esc(link) + '" target="_blank" rel="noopener">Beli MaterialKu</a>' : '';
+    if (!demo && !k.google_client_id) {
+      blok.classList.add('hide');
+      $('[data-f]').classList.remove('hide'); $('[data-pakai]').classList.add('hide');
+      return;
+    }
+    blok.classList.remove('hide');
+    if (App.dalamApp()) {
+      el.innerHTML = '<div class="banner small" style="text-align:left">' + ic('alert') + '<div>Masuk dengan Google tidak bisa dari browser bawaan WhatsApp/Instagram. Ketuk <b>⋮</b> lalu <b>Buka di Chrome</b> (iPhone: buka di Safari). Aktivasi kode tetap bisa dari sini.</div></div>' +
+        '<button type="button" class="btn sm" data-salin-link>' + ic('copy') + 'Salin tautan aplikasi</button>';
+      $('[data-salin-link]', el).onclick = () => UI.salin(location.href.replace(/#.*$/, ''));
+      return;
+    }
+    if (demo) {
+      el.innerHTML = '<button type="button" class="g-demo" data-gdemo>' + App.logoG() + 'Lanjutkan dengan Google</button>';
+      $('[data-gdemo]', el).onclick = async () => {
+        const e = await UI.tanya('Simulasi masuk Google', { label: 'Email akun Google', nilai: 'pemilik.demo@gmail.com', tipe: 'email', ok: 'Lanjutkan', hint: 'Mode demo. Di aplikasi asli, jendela pilih akun Google yang muncul.' });
+        if (e && e.trim()) App.masukGoogle('demo:' + e.trim());
+      };
+      return;
+    }
+    el.innerHTML = '<span class="spin"></span>';
+    muatSkrip('https://accounts.google.com/gsi/client').then(() => {
+      if (!el.isConnected) return;
+      google.accounts.id.initialize({ client_id: k.google_client_id, callback: r => App.masukGoogle(r.credential), ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, use_fedcm_for_button: true });
+      el.innerHTML = '';
+      google.accounts.id.renderButton(el, {
+        type: 'standard', theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline', size: 'large', shape: 'pill',
+        text: 'continue_with', logo_alignment: 'center', locale: 'id', width: Math.round(Math.min(360, Math.max(220, blok.clientWidth || 320)))
+      });
+    }).catch(e => { el.innerHTML = ''; err.textContent = e.message; });
+  },
+  logoG: () => '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>',
+  async masukGoogle(credential) {
+    const err = $('[data-gerr]'), el = $('[data-g]');
+    if (err) err.innerHTML = '';
+    const tunggu = document.createElement('div'); tunggu.className = 'g-tunggu'; tunggu.innerHTML = '<span class="spin"></span> Memeriksa akun Google…';
+    if (el) el.after(tunggu);
+    try {
+      const r = await API.kirim({ action: 'auth.google', data: { credential } });
+      if (!r.success) throw new ApiError(r.message, r.code);
+      // Pembeli Lynk: email Google cocok dengan email pembelian → tinggal isi nama toko
+      if (r.data && r.data.klaim) { tunggu.remove(); return App.klaimToko(r.data); }
+      App.setelahMasuk(r.data);
+    } catch (e) {
+      tunggu.remove();
+      if (!err) return UI.toast(e.message, 'bad', 6000);
+      err.innerHTML = esc(e.message) + (e.code === 'BELUM_TERDAFTAR' ? ' <button type="button" class="btn sm" data-kd>' + ic('tag') + 'Aktifkan dengan kode</button>' : '');
+      const kd = $('[data-kd]', err); if (kd) kd.onclick = () => App.aktivasi();
+    }
+  },
+  setelahMasuk(d, sambut) {
+    App.sesi = d; LS.set('sesi', App.sesi);
+    location.hash = App.peran() === 'OWNER' ? '#/dashboard' : '#/sa-dashboard';
+    App.mulai();
+    if (sambut) setTimeout(() => App.sambutan(d), 300);
+  },
+  /** Pembelian ditemukan atas email Google ini: isi nama toko → toko dibuat (tiket klaim berlaku 30 menit) */
+  klaimToko(d) {
+    const m = UI.modal({
+      judul: 'Pembelian ditemukan 🎉', ukuran: 'sm',
+      isi: '<div class="banner success small">' + ic('check') + '<div>Terima kasih sudah membeli MaterialKu. Toko akan dibuat untuk akun <b>' + esc(d.email) + '</b>, aktif <b>selamanya</b>.</div></div>' +
+        '<form class="stack mt" data-f autocomplete="on"><div class="fgrid"><div class="field"><label>Nama toko *</label><input class="inp" name="nama_toko" required minlength="3" autocomplete="organization" placeholder="mis. TB Maju Jaya"></div>' +
+        '<div class="field"><label>Nama Anda</label><input class="inp" name="nama" autocomplete="name" placeholder="nama pemilik" value="' + esc(d.nama || '') + '"></div></div>' +
+        '<div class="field"><label>No. WhatsApp</label><input class="inp" name="no_hp" inputmode="tel" autocomplete="tel" placeholder="opsional, mis. 0812xxxxxxxx" value="' + esc(d.no_hp || '') + '"></div>' +
+        '<div class="err small" data-err></div></form>',
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('check') + 'Buat toko</button>'
+    });
+    const f = $('[data-f]', m.el), err = $('[data-err]', m.el);
+    setTimeout(() => f.nama_toko.focus(), 60);
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    f.onsubmit = e => { e.preventDefault(); $('[data-s]', m.el).click(); };
+    $('[data-s]', m.el).onclick = e => {
+      err.innerHTML = '';
+      if (!f.reportValidity()) return;
+      const v = Object.fromEntries(new FormData(f));
+      UI.sibuk(e.currentTarget, async () => {
+        UI.toast('Menyiapkan toko Anda… (±15 detik)', '', 15000);
+        const r = await API.kirim({ action: 'akses.redeem', data: { klaim: d.klaim, nama_toko: v.nama_toko, nama: v.nama, no_hp: v.no_hp } });
+        if (!r.success) { $$('.toast').forEach(t => t.remove()); err.textContent = r.message; throw new Error(r.message); }
+        $$('.toast').forEach(t => t.remove());
+        m.tutup();
+        App.setelahMasuk(r.data, true);
+      }).catch(() => { });
+    };
+  },
+  /** Formulir aktivasi: kode akses + email Google + nama toko → toko langsung dibuat (tanpa sandi) */
+  aktivasi(kodeAwal) {
+    const rapikan = v => { let k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length === 10 && k.startsWith('MK')) k = k.slice(2); return k.length === 8 ? 'MK-' + k.slice(0, 4) + '-' + k.slice(4) : String(v || '').toUpperCase().trim(); };
+    const m = UI.modal({
+      judul: 'Aktifkan toko', ukuran: 'sm',
+      isi: '<p class="muted small" style="margin:0 0 12px">Masukkan kode akses yang Anda terima setelah membeli MaterialKu. Toko dan tempat datanya langsung disiapkan.</p>' +
+        (kodeAwal ? '' : '<div class="banner info small" style="margin:0 0 12px">' + ic('info') + '<div>Membeli lewat Lynk? Tidak perlu kode: tutup jendela ini, ketuk <b>Lanjutkan dengan Google</b>, pilih email yang sama dengan email saat membeli. Kode hanya untuk memakai akun Google lain.</div></div>') +
+        '<form class="stack" data-f autocomplete="on"><div class="field"><label>Kode akses *</label><input class="inp kode-inp" name="kode" required placeholder="MK-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" value="' + esc(rapikan(kodeAwal)) + '"></div>' +
+        '<div class="field"><label>Email Google (Gmail) *</label><input class="inp" name="email" type="email" required autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="nama@gmail.com"><div class="hint">Email ini menjadi akun masuk Anda: lain kali cukup ketuk <b>Lanjutkan dengan Google</b>. Pastikan penulisannya benar.</div></div>' +
+        '<div class="fgrid"><div class="field"><label>Nama toko *</label><input class="inp" name="nama_toko" required minlength="3" autocomplete="organization" placeholder="mis. TB Maju Jaya"></div>' +
+        '<div class="field"><label>Nama Anda</label><input class="inp" name="nama" autocomplete="name" placeholder="nama pemilik"></div></div>' +
+        '<div class="field"><label>No. WhatsApp</label><input class="inp" name="no_hp" inputmode="tel" autocomplete="tel" placeholder="opsional, mis. 0812xxxxxxxx"></div>' +
+        '<div class="err small" data-err></div></form>',
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('check') + 'Aktifkan toko</button>'
+    });
+    const f = $('[data-f]', m.el), err = $('[data-err]', m.el);
+    f.kode.oninput = () => { const p = f.kode.selectionStart, v = f.kode.value.toUpperCase(); if (v !== f.kode.value) { f.kode.value = v; try { f.kode.setSelectionRange(p, p); } catch (e) { } } };
+    f.kode.onblur = () => { f.kode.value = rapikan(f.kode.value); };
+    if (kodeAwal) setTimeout(() => f.email.focus(), 60);
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    f.onsubmit = e => { e.preventDefault(); $('[data-s]', m.el).click(); };
+    $('[data-s]', m.el).onclick = e => {
+      err.innerHTML = '';
+      f.kode.value = rapikan(f.kode.value);
+      if (!f.reportValidity()) return;
+      const d = Object.fromEntries(new FormData(f)); d.email = d.email.trim().toLowerCase();
+      UI.sibuk(e.currentTarget, async () => {
+        UI.toast('Menyiapkan toko Anda… (±15 detik)', '', 15000);
+        const r = await API.kirim({ action: 'akses.redeem', data: d });
+        if (!r.success) {
+          err.innerHTML = esc(r.message) + (r.code === 'TERDAFTAR' ? ' <button type="button" class="btn sm" data-ms>Masuk dengan Google</button>' : '');
+          const ms = $('[data-ms]', err); if (ms) ms.onclick = () => { m.tutup(); const g = $('[data-gblok]'); if (g) g.scrollIntoView({ block: 'center' }); };
+          throw new Error(r.message);
+        }
+        $$('.toast').forEach(t => t.remove());
+        m.tutup();
+        App.setelahMasuk(r.data, true);
+      }).catch(() => { });
+    };
+  },
+  sambutan(d) {
+    const t = d.toko || {}, me = d.me || {};
+    const m = UI.modal({
+      judul: 'Toko Anda siap dipakai 🎉', ukuran: 'sm',
+      isi: '<div class="card flat sambut"><div class="small">Toko</div><div class="bold" style="font-size:20px">' + esc(t.nama || '') + '</div><div class="small">' + (t.selamanya ? 'Aktif <b>selamanya</b>, tanpa biaya bulanan' : 'Aktif sampai <b>' + F.tgl(t.aktif_sampai) + '</b>') + '</div></div>' +
+        '<ol class="sambut-l"><li>Isi data barang di <b>Barang &amp; Stok</b>: tambah satu per satu atau impor dari Excel.</li><li>Atur nama, alamat, dan struk di <b>Pengaturan</b>.</li>' +
+        '<li>Lain kali ketuk <b>Lanjutkan dengan Google</b> dan pilih akun' + (me.email ? ' <b>' + esc(me.email) + '</b>' : ' Google yang sama') + '.</li></ol>' +
+        (App.dalamApp() ? '<div class="banner small">' + ic('alert') + '<div>Anda membuka dari browser WhatsApp. Agar mudah dibuka lagi, ketuk <b>⋮</b> → <b>Buka di Chrome</b>, lalu pasang aplikasinya lewat <b>⋮</b> → <b>Tambahkan ke layar utama</b>.</div></div>' : ''),
+      kaki: '<button class="btn ghost" data-t>Nanti saja</button><button class="btn primary" data-b>' + ic('box') + 'Mulai isi barang</button>'
+    });
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    $('[data-b]', m.el).onclick = () => { m.tutup(); setTimeout(() => App.pergi('barang'), 10); };
   },
   async keluar(pesan) {
     if (!pesan && Outbox.daftar().length && !(await UI.konfirmasi('Masih ada <b>' + Outbox.daftar().length + ' nota</b> yang belum terkirim ke server. Nota tetap tersimpan di perangkat ini dan akan dikirim saat Anda masuk lagi.', { ok: 'Tetap keluar' }))) return;
@@ -119,7 +295,7 @@ const App = {
     $('[data-tema]').onclick = () => App.gantiTema();
     $('[data-akun]').onclick = () => App.menuAkun();
     $('[data-cari]').onclick = () => App.cariCepat();
-    $('[data-sb]').onclick = () => App.pergi(p === 'OWNER' ? 'langganan' : 'sa-toko');
+    $('[data-sb]').onclick = () => App.pergi(p === 'OWNER' ? 'pengaturan' : 'sa-toko');
     $('[data-segar]').onclick = e => UI.sibuk(e.currentTarget, async () => { API._mem.clear(); LS.bersihkanCache(); if (p === 'OWNER') await DB.sinkron(true); App.rute(); UI.toast('Data diperbarui', 'ok', 1500); });
     if (p === 'OWNER') {
       $('[data-sync]').onclick = () => App.panelOutbox();
@@ -146,9 +322,9 @@ const App = {
     const b = $('[data-sb]'); if (!b) return;
     if (App.peran() === 'OWNER') {
       const t = App.toko();
-      b.title = 'Buka Langganan';
+      b.title = 'Buka Pengaturan toko';
       b.innerHTML = '<b>' + esc(t.nama || 'Toko saya') + '</b><span>Status ' + UI.badgeStatus(t.status || 'AKTIF') + '</span>' +
-        (t.aktif_sampai ? '<span>s.d. ' + F.tgl(t.aktif_sampai) + '</span>' : '');
+        (t.selamanya ? '<span>Aktif selamanya</span>' : t.aktif_sampai ? '<span>s.d. ' + F.tgl(t.aktif_sampai) + '</span>' : '');
     } else {
       const d = App._sa || {};
       b.title = 'Buka daftar toko';
@@ -159,7 +335,6 @@ const App = {
     if (!d) return;
     App._sa = d;
     App.gambarKotakToko();
-    App.setHitung('sa-tagihan', d.menungguVerifikasi);
   },
   /** Angka kecil di menu samping (mis. stok menipis, piutang jatuh tempo) */
   setHitung(nav, n) {
@@ -172,16 +347,23 @@ const App = {
     const t = App.toko();
     if (App.peran() !== 'OWNER' || !t.status) { el.innerHTML = ''; return; }
     let h = '';
-    if (t.status === 'HABIS') h = '<div class="banner danger">' + ic('lock') + '<div><b>Masa langganan sudah habis.</b> Data tetap aman dan bisa dilihat, tetapi fitur simpan dikunci sampai tagihan dibayar.</div><button class="btn sm danger" data-bayar>Bayar sekarang</button></div>';
-    else if (t.status === 'TENGGANG') h = '<div class="banner">' + ic('alert') + '<div><b>Masa langganan lewat.</b> Masa tenggang sampai ' + F.tgl(t.tenggang_sampai) + '. Bayar sebelum itu agar aplikasi tetap bisa dipakai.</div><button class="btn sm dark" data-bayar>Bayar</button></div>';
-    else if (t.sisa_hari >= 0 && t.sisa_hari <= 7) h = '<div class="banner info">' + ic('clock') + '<div>' + (t.status === 'UJI_COBA' ? 'Masa uji coba' : 'Langganan') + ' berakhir <b>' + (t.sisa_hari === 0 ? 'hari ini' : 'dalam ' + t.sisa_hari + ' hari') + '</b> (' + F.tgl(t.aktif_sampai) + ').</div><button class="btn sm" data-bayar>Perpanjang</button></div>';
+    // Toko jual putus selalu "selamanya"; banner hanya muncul untuk toko lama bertanggal akhir
+    if (t.selamanya) { el.innerHTML = ''; return; }
+    if (t.status === 'HABIS') h = '<div class="banner danger">' + ic('lock') + '<div><b>Masa aktif toko sudah habis.</b> Data tetap aman dan bisa dilihat, tetapi fitur simpan dikunci. Hubungi admin MaterialKu untuk mengaktifkan kembali.</div><button class="btn sm danger" data-bayar>' + ic('wa') + 'Hubungi admin</button></div>';
+    else if (t.status === 'TENGGANG') h = '<div class="banner">' + ic('alert') + '<div><b>Masa aktif toko lewat.</b> Masa tenggang sampai ' + F.tgl(t.tenggang_sampai) + '. Hubungi admin agar toko tetap bisa dipakai.</div><button class="btn sm dark" data-bayar>' + ic('wa') + 'Hubungi admin</button></div>';
+    else if (t.sisa_hari >= 0 && t.sisa_hari <= 7) h = '<div class="banner info">' + ic('clock') + '<div>Masa aktif toko berakhir <b>' + (t.sisa_hari === 0 ? 'hari ini' : 'dalam ' + t.sisa_hari + ' hari') + '</b> (' + F.tgl(t.aktif_sampai) + ').</div><button class="btn sm" data-bayar>' + ic('wa') + 'Hubungi admin</button></div>';
     el.innerHTML = h;
-    const b = $('[data-bayar]', el); if (b) b.onclick = () => App.pergi('langganan');
+    const b = $('[data-bayar]', el); if (b) b.onclick = () => App.hubungiAdmin('Halo admin, saya pemilik toko ' + (t.nama || '') + '. Mohon bantu mengaktifkan kembali toko saya di MaterialKu.');
+  },
+  hubungiAdmin(teks) {
+    const k = App.konfig(), wa = k.wa_admin || (App.boot && App.boot.app && App.boot.app.wa_admin);
+    if (wa) window.open('https://wa.me/' + hp62(wa) + '?text=' + encodeURIComponent(teks || ''), '_blank', 'noopener');
+    else UI.toast('Nomor WA admin belum diatur. Hubungi penjual tempat Anda membeli.', 'warn', 5000);
   },
   tandaiHabis(pesan) {
     if (App.boot && App.boot.toko) App.boot.toko.status = 'HABIS';
     App.gambarBanner();
-    UI.toast(pesan || 'Masa langganan habis', 'bad', 6000);
+    UI.toast(pesan || 'Masa aktif toko habis. Hubungi admin.', 'bad', 6000);
   },
   gambarSync() {
     const b = $('[data-sync]'); if (!b) return;
@@ -246,8 +428,9 @@ const App = {
     const m = UI.modal({
       judul: 'Akun saya', ukuran: 'sm',
       isi: '<div class="row" style="gap:14px;margin-bottom:14px"><div class="avatar" style="width:52px;height:52px;font-size:18px">' + esc(F.inisial(me.nama)) + '</div><div><div class="bold">' + esc(me.nama) + '</div><div class="muted small">@' + esc(me.username) + ' · ' + (me.peran === 'OWNER' ? 'Pemilik toko' : 'Super admin') + '</div>' +
-        (me.peran === 'OWNER' ? '<div class="small">' + esc(t.nama || '') + ' ' + UI.badgeStatus(t.status) + '</div>' : '') + '</div></div>' +
-        '<div class="stack" style="gap:8px"><button class="btn block" data-gs>' + ic('key') + 'Ganti sandi</button><button class="btn block" data-ks>' + ic('shield') + 'Keluar dari semua perangkat</button><button class="btn block danger" data-k>' + ic('logout') + 'Keluar</button></div>'
+        (me.email ? '<div class="muted small">' + ic('shield', 'sm') + ' ' + esc(me.email) + ' · bisa masuk dengan Google</div>' : '') +
+        (me.peran === 'OWNER' ? '<div class="small">' + esc(t.nama || '') + ' ' + UI.badgeStatus(t.status) + (t.selamanya ? ' <span class="badge violet">Selamanya</span>' : '') + '</div>' : '') + '</div></div>' +
+        '<div class="stack" style="gap:8px"><button class="btn block' + (me.sandi === false ? ' hide' : '') + '" data-gs>' + ic('key') + 'Ganti sandi</button><button class="btn block" data-ks>' + ic('shield') + 'Keluar dari semua perangkat</button><button class="btn block danger" data-k>' + ic('logout') + 'Keluar</button></div>'
     });
     $('[data-gs]', m.el).onclick = () => { m.tutup(); App.gantiSandi(false); };
     $('[data-k]', m.el).onclick = () => { m.tutup(); App.keluar(); };
@@ -337,13 +520,26 @@ const App = {
   },
 
   /* ---------- Router ---------- */
-  izin: n => !!Hal[n] && (n.startsWith('sa-') ? App.peran() === 'SUPERADMIN' : App.peran() === 'OWNER'),
+  // Halaman tagihan bulanan lama tidak dipakai lagi (jual putus), jadi tidak bisa dibuka walau lewat alamat
+  izin: n => !!Hal[n] && !['langganan', 'sa-tagihan'].includes(n) && (n.startsWith('sa-') ? App.peran() === 'SUPERADMIN' : App.peran() === 'OWNER'),
   pergi(n, q) {
     const h = '#/' + n + (q && Object.keys(q).length ? '?' + new URLSearchParams(q) : '');
     if (location.hash === h) App.rute(); else location.hash = h;
   },
   rute() {
     if (!App._shell || !App.sesi) return;
+    // Tautan aktivasi dibuka saat sudah masuk: kode akses selalu membuat toko BARU (satu email = satu toko)
+    const ha = location.hash.match(/^#aktivasi(?:=([A-Za-z0-9-]+))?/);
+    if (ha) {
+      if (App.peran() !== 'OWNER') return App.pergi('sa-kode');
+      history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
+      if (!ha[1]) return App.rute();   // tautan produk Lynk dibuka lagi setelah toko aktif: langsung ke dashboard
+      UI.konfirmasi('Kode akses dipakai untuk membuat <b>toko baru</b> dengan email lain. Keluar dari akun ini lalu aktifkan toko baru?', { ok: 'Keluar & aktifkan' }).then(ya => {
+        if (!ya) return App.rute();
+        App.keluar(null).then(() => { if (!App.sesi) App.aktivasi(ha[1]); });
+      });
+      return;
+    }
     const [nama, qs] = location.hash.replace(/^#\/?/, '').split('?');
     const n = App.izin(nama) ? nama : MENU[App.peran()][0][0];
     const q = Object.fromEntries(new URLSearchParams(qs || ''));

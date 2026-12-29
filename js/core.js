@@ -248,12 +248,21 @@ const UI = {
       img.src = url;
     });
   },
-  pilihBerkas(accept = 'image/*') {
+  /** kamera = true → buka kamera belakang langsung (HP); tanpa itu Android 14+ langsung ke galeri */
+  pilihBerkas(accept = 'image/*', kamera = false) {
     return new Promise(res => {
       const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
+      if (kamera) i.setAttribute('capture', 'environment');
       i.onchange = () => res(i.files[0] || null);
       i.click();
     });
+  },
+  /** Perangkat layar sentuh (HP/tablet): tampilkan pilihan Kamera + Galeri */
+  layarSentuh: () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches),
+  /** Tombol ambil foto: di HP dua tombol (Kamera, Galeri), di laptop satu tombol pilih berkas */
+  tombolFoto(attr, cls = 'btn sm', label = 'Pilih foto') {
+    return UI.layarSentuh() ? '<button type="button" class="' + cls + '" ' + attr + '="kamera">' + ic('camera') + 'Kamera</button><button type="button" class="' + cls + '" ' + attr + '="galeri">' + ic('image') + 'Galeri</button>'
+      : '<button type="button" class="' + cls + '" ' + attr + '="galeri">' + ic('image') + label + '</button>';
   },
   salin(teks) { navigator.clipboard?.writeText(teks).then(() => UI.toast('Disalin', 'ok', 1500), () => UI.toast('Gagal menyalin', 'bad')); },
   /** Pemilih rentang tanggal dengan preset cepat */
@@ -346,7 +355,7 @@ const Grafik = {
     let s = '<svg width="140" height="140" viewBox="0 0 140 140"><g transform="rotate(-90 70 70)">';
     data.forEach(d => { const p = Math.max(0, num(d.v)) / tot; s += '<circle cx="70" cy="70" r="' + R + '" fill="none" stroke="' + d.w + '" stroke-width="18" stroke-dasharray="' + (p * C) + ' ' + C + '" stroke-dashoffset="' + (-off * C) + '"><title>' + esc(d.l) + ': ' + F.rp(d.v) + '</title></circle>'; off += p; });
     s += '</g><text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--muted)">' + esc(o.judul || 'Total') + '</text><text x="70" y="84" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">' + (o.angka ? F.angka(tot) : F.rpS(tot)) + '</text></svg>';
-    el.innerHTML = '<div class="row" style="gap:18px;flex-wrap:wrap;justify-content:center">' + s + '<div class="stack gap-s" style="flex:1 1 200px;min-width:200px">' + data.map(d => '<div class="row small" style="gap:8px"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:' + d.w + '"></i><span class="grow" style="min-width:0">' + esc(d.l) + '</span><b class="num" style="white-space:nowrap">' + (o.angka ? F.angka(d.v) : F.rp(d.v)) + '</b><span class="muted" style="width:42px;text-align:right">' + Math.round(num(d.v) / tot * 100) + '%</span></div>').join('') + '</div></div>';
+    el.innerHTML = '<div class="row" style="gap:18px;flex-wrap:wrap;justify-content:center">' + s + '<div class="stack gap-s" style="flex:1 1 200px;min-width:min(200px,100%)">' + data.map(d => '<div class="row small" style="gap:8px"><i style="width:10px;height:10px;border-radius:3px;flex:none;background:' + d.w + '"></i><span class="grow" style="min-width:0">' + esc(d.l) + '</span><b class="num" style="white-space:nowrap">' + (o.angka ? F.angka(d.v) : F.rp(d.v)) + '</b><span class="muted" style="width:42px;text-align:right">' + Math.round(num(d.v) / tot * 100) + '%</span></div>').join('') + '</div></div>';
   }
 };
 

@@ -125,7 +125,7 @@ const Barang = {
       judul: baru ? 'Barang baru' : esc(b.nama), laci: true, ukuran: 'lg',
       aksiH: baru ? '' : '<button class="btn sm" data-kartu>' + ic('history') + 'Kartu stok</button>',
       isi: '<form data-f class="stack"><div class="foto-brg"><div class="foto-kotak" data-fk></div><div class="stack" style="gap:6px;min-width:0"><div class="bold small">Foto barang</div>' +
-        '<div class="row wrap gap-s"><button type="button" class="btn sm" data-fpilih>' + ic('camera') + 'Ambil / pilih foto</button><button type="button" class="btn sm ghost" data-fhapus style="color:var(--danger)">' + ic('trash') + 'Hapus foto</button></div>' +
+        '<div class="row wrap gap-s">' + UI.tombolFoto('data-fpilih') + '<button type="button" class="btn sm ghost" data-fhapus style="color:var(--danger)">' + ic('trash') + 'Hapus foto</button></div>' +
         '<div class="hint">Opsional. Foto diperkecil otomatis lalu disimpan di Google Drive toko. Tanpa foto, kasir menampilkan ikon kategori.</div></div></div><div class="fgrid">' +
         '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
         '<div class="field"><label>Kode</label><input class="inp" name="kode" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
@@ -198,14 +198,13 @@ const Barang = {
       k.innerHTML = gambarBarang({ kategori: f.kategori.value || b.kategori, foto: src });
       $('[data-fhapus]', m.el).style.display = src ? '' : 'none';
     };
-    $('[data-fpilih]', m.el).onclick = async e => {
-      const btn = e.currentTarget;
-      const file = await UI.pilihBerkas('image/*'); if (!file) return;
+    $$('[data-fpilih]', m.el).forEach(btn => btn.onclick = async () => {
+      const file = await UI.pilihBerkas('image/*', btn.dataset.fpilih === 'kamera'); if (!file) return;
       btn.disabled = true;
       try { st.baru = await UI.kompresGambar(file, 640, .8); st.hapus = false; gambar(); }
       catch (er) { UI.toast(er.message, 'bad'); }
       finally { btn.disabled = false; }
-    };
+    });
     $('[data-fhapus]', m.el).onclick = () => { st.baru = null; st.hapus = !!b.foto; gambar(); };
     f.kategori.addEventListener('change', gambar);
     gambar();

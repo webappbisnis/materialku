@@ -80,7 +80,7 @@ const App = {
       '<button class="btn primary lg block" data-masuk>Masuk</button></form>' +
       (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: ketuk <b>Lanjutkan dengan Google</b> → <b>pemilik.demo@gmail.com</b><br>Super admin: <b>Masuk dengan sandi</b> → <b>admin</b> / <b>admin123</b><br>Kode akses contoh: <b>MK-DEMO-2026</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
-      '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.2') + '</span></div></div></div>';
+      '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.3') + '</span></div></div></div>';
     const box = $('#app .login-card'), f = $('[data-f]', box);
     const bukaForm = fokus => { f.classList.remove('hide'); $('[data-pakai]', box).classList.add('hide'); if (fokus) setTimeout(() => $('#lu') && $('#lu').focus(), 30); };
     $('[data-pakai]', box).onclick = () => bukaForm(true);

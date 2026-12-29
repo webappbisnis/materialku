@@ -46,7 +46,7 @@ const Beli = {
       '<div class="fgrid"><div class="field"><label>Supplier</label><div class="row gap-s"><select class="inp" data-sup></select><button class="btn icon" data-supbaru title="Supplier baru">' + ic('plus') + '</button></div></div>' +
       '<div class="field"><label>Tanggal terima</label><input class="inp" type="date" data-k="tanggal" value="' + esc(d.tanggal) + '"></div>' +
       '<div class="field"><label>No. faktur / nota supplier</label><input class="inp" data-k="no_faktur" value="' + esc(d.no_faktur) + '" placeholder="opsional"></div>' +
-      '<div class="field"><label>Foto faktur</label><div class="row gap-s"><button class="btn" data-foto>' + ic('image') + 'Ambil foto</button><span class="small muted ellipsis" data-fotonm>belum ada</span></div></div></div>' +
+      '<div class="field"><label>Foto faktur</label><div class="row wrap gap-s">' + UI.tombolFoto('data-foto', 'btn', 'Pilih foto') + '<span class="small muted ellipsis" data-fotonm>belum ada</span></div></div></div>' +
       '<div class="field"><label>Tambah barang</label><div class="search">' + ic('search') + '<input class="inp" data-cari placeholder="Ketik nama / kode / scan barcode, lalu Enter" autocomplete="off"></div><div class="list" data-hasil style="max-height:260px;overflow:auto"></div></div>' +
       '<div data-items></div></div>' +
       '<div class="card stack" style="position:sticky;top:12px"><div class="card-title">' + ic('receipt') + 'Ringkasan pembelian</div><div data-ring></div><div data-dampak></div>' +
@@ -125,10 +125,10 @@ const Beli = {
     $('[data-sup]', el).onchange = e => { d.id_supplier = e.target.value; simpanDraf(); };
     $('[data-supbaru]', el).onclick = () => Kontak.form('supplier', null, s => { d.id_supplier = s.id; gambarSup(); simpanDraf(); });
     $$('[data-v]', el).forEach(b => b.onclick = () => { d.lunas = b.dataset.v === '1'; gambarBayar(); gambarRing(); simpanDraf(); });
-    $('[data-foto]', el).onclick = async () => {
-      const f = await UI.pilihBerkas('image/*'); if (!f) return;
-      try { foto = await UI.kompresGambar(f, 1600, .8); $('[data-fotonm]', el).textContent = f.name + ' · ' + Math.round(foto.data.length * .75 / 1024) + ' KB'; } catch (e) { UI.toast(e.message, 'bad'); }
-    };
+    $$('[data-foto]', el).forEach(b => b.onclick = async () => {
+      const f = await UI.pilihBerkas('image/*', b.dataset.foto === 'kamera'); if (!f) return;
+      try { foto = await UI.kompresGambar(f, 1600, .8); $('[data-fotonm]', el).textContent = (b.dataset.foto === 'kamera' ? 'Foto kamera' : f.name) + ' · ' + Math.round(foto.data.length * .75 / 1024) + ' KB'; } catch (e) { UI.toast(e.message, 'bad'); }
+    });
     $('[data-reset]', el).onclick = async () => { if (await UI.konfirmasi('Kosongkan form barang masuk?')) { LS.del(this.kunci()); this.form(el); } };
     $('[data-simpan]', el).onclick = e => {
       const items = d.items.filter(i => num(i.qty) > 0);

@@ -14,9 +14,9 @@ const Kas = {
   f: { dari: awalBulan(), sampai: hariIni(), p: 'bulan', kat: '' },
   pengeluaran(el) {
     const f = this.f;
-    el.innerHTML = '<div class="grid g3" style="align-items:start"><div class="stack span2"><div class="toolbar"><div data-rng></div><select class="inp sm" data-kat style="width:auto"><option value="">Semua kategori</option>' + this.kategori().map(k => '<option ' + (k === f.kat ? 'selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div>' +
-      '<div class="grid g2" data-ring></div><div data-tbl>' + UI.skel(6) + '</div></div>' +
-      '<div class="card stack" style="position:sticky;top:12px"><div class="card-title">' + ic('cash') + 'Catat pengeluaran</div><form class="stack" data-f>' +
+    el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="stack span2"><div class="toolbar"><div data-rng></div><select class="inp sm" data-kat style="width:auto"><option value="">Semua kategori</option>' + this.kategori().map(k => '<option ' + (k === f.kat ? 'selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div>' +
+      '<div class="grid g2 g-1m" data-ring></div><div data-tbl>' + UI.skel(6) + '</div></div>' +
+      '<div class="card stack kas-catat"><div class="card-title">' + ic('cash') + 'Catat pengeluaran</div><form class="stack" data-f>' +
       '<div class="field"><label>Kategori</label><div class="quick" data-kp>' + this.kategori().map((k, i) => '<button type="button" data-k="' + esc(k) + '" class="' + (i === 0 ? 'on' : '') + '">' + esc(k) + '</button>').join('') + '</div></div>' +
       '<div class="field"><label>Jumlah (Rp)</label><input class="inp num" name="jumlah" inputmode="numeric" required style="height:48px;font-size:18px;font-weight:600"></div>' +
       '<div class="fgrid"><div class="field"><label>Tanggal</label><input class="inp" type="date" name="tanggal" value="' + hariIni() + '"></div><div class="field"><label>Dibayar dari</label><select class="inp" name="metode"><option value="TUNAI">Kas toko (tunai)</option><option value="TRANSFER">Transfer / rekening</option></select></div></div>' +

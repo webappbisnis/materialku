@@ -87,17 +87,65 @@ const Struk = {
       if (o.BAR) { const v = t.trim() || d.NOTA || d.NOMOR; if (v) out.push({ jenis: 'bar', isi: v }); return; }
       const w = o.ukuran === 2 ? Math.floor(W / 2) : W;
       const dasar = { jenis: 'teks', rata: o.rata, tebal: o.tebal, ukuran: o.ukuran };
-      if (o['-'] || o['=']) return out.push(Object.assign({}, dasar, { teks: (o['='] ? '=' : '-').repeat(w), rata: 'L' }));
-      if (o.LR) { const i = t.indexOf('||'); Struk.bagiLR(i < 0 ? t : t.slice(0, i), i < 0 ? '' : t.slice(i + 2), w).forEach(s => out.push(Object.assign({}, dasar, { teks: s, rata: 'L' }))); return; }
+      if (o['-'] || o['=']) return out.push(Object.assign({}, dasar, { teks: (o['='] ? '=' : '-').repeat(w), rata: 'L', garis: o['='] ? '=' : '-' }));
+      if (o.LR) {
+        const i = t.indexOf('||'), ki = i < 0 ? t : t.slice(0, i), ka = i < 0 ? '' : t.slice(i + 2);
+        Struk.bagiLR(ki, ka, w).forEach((s, j) => out.push(Object.assign({}, dasar, { teks: s, rata: 'L' }, j ? { lanjut: 1 } : { lr: [ki, ka] })));
+        return;
+      }
       if (o.BOX) return out.push(Object.assign({}, dasar, { teks: ' ' + t.trim() + ' ', box: true, tebal: true }));
-      Struk.bungkus(t, w).forEach(s => out.push(Object.assign({}, dasar, { teks: s })));
+      Struk.bungkus(t, w).forEach((s, j) => out.push(Object.assign({}, dasar, { teks: s }, j ? { lanjut: 1 } : { asli: t })));
     });
     return out;
   },
 
-  /* ===================== OUTPUT HTML / GAMBAR ===================== */
+  /* ===================== TAMPILAN RAPI (pratinjau, dialog cetak, PNG, thermal gambar) ===================== */
+  /** Baris hasil render → blok terstruktur (baris lanjutan bungkus dibuang; teks asli dibungkus ulang per lebar piksel) */
+  blok(lines) {
+    const out = [];
+    let judul = false;   // baris tebal-tengah pertama sebelum garis pertama (nama toko) tampil sebagai judul besar
+    lines.forEach(l => {
+      if (l.lanjut) return;
+      if (l.jenis !== 'teks') return out.push(l);
+      if (l.garis) { judul = true; return out.push({ jenis: 'garis', g: l.garis }); }
+      if (!judul && !l.box && !l.lr && l.tebal && l.rata === 'C' && l.ukuran === 1 && String(l.asli || l.teks).trim()) { judul = true; return out.push({ jenis: 'teks', teks: String(l.asli !== undefined ? l.asli : l.teks).trim(), rata: 'C', tebal: true, ukuran: 'j' }); }
+      if (l.box) return out.push({ jenis: 'box', teks: l.teks.trim(), rata: l.rata });
+      if (l.lr) return out.push({ jenis: 'lr', kiri: String(l.lr[0]).trim(), kanan: String(l.lr[1]).trim(), tebal: l.tebal, ukuran: l.ukuran, indent: /^\s/.test(l.lr[0]) });
+      const a = String(l.asli !== undefined ? l.asli : l.teks);
+      out.push({ jenis: 'teks', teks: a.trim(), rata: l.rata, tebal: l.tebal, ukuran: l.ukuran, indent: l.rata === 'L' && /^\s/.test(a) });
+    });
+    return out;
+  },
+  FONT: 'Inter, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+  CSS: '.sr{background:#fff;color:#111;font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.38;font-variant-numeric:tabular-nums;width:300px;padding:16px 16px 20px;box-shadow:0 6px 20px rgba(0,0,0,.12);border-radius:3px;flex:none}' +
+    '.sr.w80{width:438px}.sr .t{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.38em}.sr .c{text-align:center}.sr .r{text-align:right}.sr .b{font-weight:700}' +
+    '.sr .s2{font-size:1.6em;font-weight:800;line-height:1.2;letter-spacing:-.01em}.sr .jd{font-size:1.35em;font-weight:800;line-height:1.25;letter-spacing:-.01em;margin-bottom:2px}.sr .sh{font-size:1.3em;font-weight:700;line-height:1.25}' +
+    '.sr .lr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.sr .lr>span:first-child{min-width:0;overflow-wrap:anywhere;white-space:pre-wrap}.sr .lr>span:last-child{flex:none;white-space:nowrap;text-align:right}.sr .lr.b{font-size:1.08em;margin:3px 0}' +
+    '.sr .in{padding-left:14px;color:#555;font-size:.92em}.sr .g1{border-top:2px dashed #111;margin:8px 0}.sr .g2{border-top:5px double #111;margin:8px 0}' +
+    '.sr .bx{margin:6px 0}.sr .bx span{display:inline-block;background:#111;color:#fff;padding:3px 14px;border-radius:999px;font-weight:700;letter-spacing:.06em;font-size:.95em}' +
+    '.sr .fd{height:.7em}.sr .ct{border-top:1px dashed #bbb;margin-top:12px;padding-top:3px;font-size:9px;color:#aaa;text-align:center}.sr .im{display:flex;justify-content:center;margin:6px 0}.sr .im.c{justify-content:center}.sr img{display:block;max-width:100%}' +
+    '.sr.cetak{box-shadow:none;border-radius:0;padding:0;margin:0 auto;color:#000;font-weight:500}.sr.cetak .in{color:#000}.sr.cetak .b,.sr.cetak .lr.b{font-weight:700}',
+  gayaCss() { if (!document.getElementById('struk-css')) { const st = document.createElement('style'); st.id = 'struk-css'; st.textContent = Struk.CSS; document.head.appendChild(st); } },
+  /** HTML rapi. cetak = untuk dialog cetak (lebar kertas dalam mm) */
   html(lines, lebar, cetak) {
-    const W = Struk.kolom(lebar);
+    Struk.gayaCss();
+    const R = { L: '', C: ' c', R: ' r' }, gaya = cetak ? ' style="width:' + (num(lebar) - 10) + 'mm;font-size:2.65mm"' : '';
+    return '<div class="sr' + (num(lebar) >= 80 ? ' w80' : '') + (cetak ? ' cetak' : '') + '"' + gaya + '>' + Struk.blok(lines).map(b => {
+      if (b.jenis === 'feed') return '<div class="fd"></div>';
+      if (b.jenis === 'cut') return cetak ? '' : '<div class="ct">✂ potong</div>';
+      if (b.jenis === 'logo') return '<div class="im"><img src="' + esc(b.src) + '" alt="" style="max-width:60%;max-height:90px;filter:grayscale(1)"></div>';
+      if (b.jenis === 'qr') return '<div class="im" data-qr="' + esc(b.isi) + '"></div>';
+      if (b.jenis === 'bar') return '<div class="im" data-bar="' + esc(b.isi) + '"></div>';
+      if (b.jenis === 'garis') return '<div class="' + (b.g === '=' ? 'g2' : 'g1') + '"></div>';
+      if (b.jenis === 'box') return '<div class="bx' + R[b.rata] + '"><span>' + esc(b.teks) + '</span></div>';
+      const k = (b.tebal ? ' b' : '') + (b.ukuran === 2 ? ' s2' : b.ukuran === 'h' ? ' sh' : b.ukuran === 'j' ? ' jd' : '') + (b.indent ? ' in' : '');
+      if (b.jenis === 'lr') return '<div class="lr' + k + '"><span>' + esc(b.kiri) + '</span><span>' + esc(b.kanan) + '</span></div>';
+      return '<div class="t' + k + R[b.rata] + '">' + (esc(b.teks) || '&nbsp;') + '</div>';
+    }).join('') + '</div>';
+  },
+  /** Tampilan huruf printer (mode thermal "Teks cepat"): kolom tetap 32/48 karakter */
+  htmlTeks(lines, lebar) {
+    const W = Struk.kolom(lebar), cetak = false;
     const gaya = cetak ? 'width:100%;font-size:' + ((num(lebar) - 10) / (W * 0.6)).toFixed(3) + 'mm;box-shadow:none;padding:0' : 'width:calc(' + W + 'ch + 22px)';
     return '<div class="paper" style="' + gaya + '">' + lines.map(l => {
       if (l.jenis === 'feed') return '<div class="ln"> </div>';
@@ -136,6 +184,132 @@ const Struk = {
     pola.split('').forEach((w, i) => { if (i % 2 === 0) g.fillRect(x, 0, +w * sk, c.height); x += +w * sk; });
     return c.toDataURL();
   },
+  /** Teks WhatsApp yang enak dibaca di HP (bukan kolom mesin ketik) */
+  teksWa(lines) {
+    const out = [], b = s => s ? '*' + s + '*' : '', bl = Struk.blok(lines);
+    const dekatQr = i => [bl[i - 1], bl[i + 1]].some(y => y && y.jenis === 'qr');   // "Scan QR…" tidak berarti di chat (tautan cek keaslian ditambahkan terpisah)
+    bl.forEach((x, i) => {
+      if (x.jenis === 'teks' && dekatQr(i) && /scan|pindai/i.test(x.teks)) return;
+      if (x.jenis === 'garis') { if (out.length && out[out.length - 1] !== '') out.push(''); return; }
+      if (x.jenis === 'box') return out.push(b(x.teks));
+      if (x.jenis === 'lr') { const t = x.indent ? '   ' + x.kiri + (x.kanan ? ' = ' + x.kanan : '') : x.kiri + (x.kanan ? ': ' + x.kanan : ''); return out.push(x.tebal || x.ukuran === 2 ? b(t.trim()) : t); }
+      if (x.jenis === 'teks' && x.teks) out.push(x.tebal || x.ukuran !== 1 ? b(x.teks) : (x.indent ? '   ' : '') + x.teks);
+    });
+    while (out.length && out[out.length - 1] === '') out.pop();
+    return out.join('\n');
+  },
+  /**
+   * Gambar struk rapi ke kanvas. raster = untuk printer thermal (lebar titik printer 384/576, hitam-putih);
+   * tanpa raster = PNG tajam 2x dengan tepi putih.
+   */
+  async kanvas(lines, lebar, o = {}) {
+    const raster = !!o.raster, titik = num(lebar) >= 80 ? 576 : 384, CW = titik - 8, px = raster ? 4 : 30, py = raster ? 4 : 28, s = raster ? 1 : 2;
+    const FS = 21, lhF = o.ultra ? 1.22 : 1.38, tinta = '#000', redup = raster ? '#000' : '#555', biasa = raster ? 500 : 400;
+    try { await Promise.race([Promise.all([400, 500, 700, 800].map(w => document.fonts.load(w + ' ' + FS + 'px Inter'))), sleep(1500)]); } catch (e) { }
+    const u = document.createElement('canvas').getContext('2d'), F = (w, sz) => w + ' ' + sz + 'px ' + Struk.FONT;
+    const lebarT = (t, f) => { u.font = f; return u.measureText(t).width; };
+    const bungkusPx = (t, f, maks) => {
+      u.font = f; t = String(t); if (!t) return [''];
+      const out = []; let cur = '';
+      t.split(/(\s+)/).forEach(tok => {
+        if (!tok) return;
+        if (u.measureText(cur + tok).width <= maks) { cur += tok; return; }
+        if (cur.trim()) out.push(cur.trimEnd());
+        cur = tok.trimStart();
+        while (cur && u.measureText(cur).width > maks) { let n = cur.length; while (n > 1 && u.measureText(cur.slice(0, n)).width > maks) n--; out.push(cur.slice(0, n)); cur = cur.slice(n); }
+      });
+      if (cur || !out.length) out.push(cur);
+      return out;
+    };
+    const ops = []; let y = py;
+    // Garis dasar huruf meniru CSS: sisa tinggi baris dibagi rata atas-bawah (metrik Inter: naik .969em, turun .242em)
+    const tulis = (t, x, f, warna, rata, sz, lh) => ops.push({ k: 't', t, x, by: y + (lh - sz * 1.211) / 2 + sz * .969, f, warna, rata });
+    for (const b of Struk.blok(lines)) {
+      if (b.jenis === 'feed') { if (!o.ultra) y += FS * .7; continue; }
+      if (b.jenis === 'cut') { y += raster ? 0 : 6; continue; }
+      if (b.jenis === 'garis') {
+        y += 8; ops.push({ k: 'g', y, ganda: b.g === '=' }); y += (b.g === '=' ? 6 : 2) + 8; continue;
+      }
+      if (b.jenis === 'logo') {
+        if (o.ultra) continue;
+        try { const img = await Struk._img(b.src); let h = Math.min(90, img.height), w = img.width * h / img.height; if (w > CW * .6) { w = CW * .6; h = img.height * w / img.width; } ops.push({ k: 'i', img, x: px + (CW - w) / 2, y, w, h, dither: raster }); y += h + 8; } catch (e) { }
+        continue;
+      }
+      if (b.jenis === 'qr') {
+        try { await muatSkrip(PUSTAKA.qr); const m = Struk.qrMatriks(b.isi), sel = Math.max(3, Math.floor(180 / m.n)), uk = sel * m.n; y += 4; ops.push({ k: 'q', m, sel, x: Math.round(px + (CW - uk) / 2), y: Math.round(y) }); y += uk + 8; } catch (e) { }
+        continue;
+      }
+      if (b.jenis === 'bar') {
+        try { const img = await Struk._img(Struk.barDataUrl(b.isi)), w = Math.min(CW, img.width); ops.push({ k: 'i', img, x: px + (CW - w) / 2, y: y + 4, w, h: 60 }); y += 72; } catch (e) { }
+        continue;
+      }
+      if (b.jenis === 'box') {
+        const sz = FS * .95, f = F(700, sz), tw = lebarT(b.teks, f), h = Math.round(sz * 1.55), w = tw + 30;
+        const x = b.rata === 'L' ? px : b.rata === 'R' ? px + CW - w : px + (CW - w) / 2;
+        y += 5; ops.push({ k: 'b', x, y, w, h, t: b.teks, f }); y += h + 5; continue;
+      }
+      const sz = b.ukuran === 2 ? FS * 1.6 : b.ukuran === 'j' ? FS * 1.35 : b.ukuran === 'h' ? FS * 1.3 : b.indent ? FS * .92 : b.jenis === 'lr' && b.tebal ? FS * 1.08 : FS;
+      const f = F(b.ukuran === 2 || b.ukuran === 'j' ? 800 : (b.tebal || b.ukuran === 'h') ? 700 : biasa, sz), lh = sz * (b.ukuran === 2 ? 1.22 : b.ukuran === 'j' ? 1.25 : lhF), ind = b.indent ? 14 : 0, warna = b.indent ? redup : tinta;
+      if (b.ukuran === 'j' || (b.jenis === 'lr' && b.tebal)) y += 3;
+      if (b.jenis === 'lr') {
+        const wk = lebarT(b.kanan, f), ruang = CW - ind;
+        const tbl = b.tebal ? 3 : 0;
+        if (lebarT(b.kiri, f) + 12 + wk <= ruang) { tulis(b.kiri, px + ind, f, warna, 'L', sz, lh); tulis(b.kanan, px + CW, f, warna, 'R', sz, lh); y += lh + tbl; continue; }
+        const sisa = ruang - wk - 12, muat = sisa >= CW * .4, baris = bungkusPx(b.kiri, f, muat ? sisa : ruang);
+        baris.forEach((t, i) => { tulis(t, px + ind, f, warna, 'L', sz, lh); if (muat && i === baris.length - 1) tulis(b.kanan, px + CW, f, warna, 'R', sz, lh); y += lh; });
+        if (!muat) { tulis(b.kanan, px + CW, f, warna, 'R', sz, lh); y += lh; }
+        y += tbl;
+        continue;
+      }
+      bungkusPx(b.teks, f, CW - ind).forEach(t => {
+        tulis(t, b.rata === 'C' ? px + CW / 2 : b.rata === 'R' ? px + CW : px + ind, f, warna, b.rata, sz, lh);
+        y += lh;
+      });
+    }
+    y += py;
+    const c = document.createElement('canvas'), lebarK = raster ? titik : CW + px * 2;
+    c.width = Math.round(lebarK * s); c.height = Math.ceil(y * s);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(s, s); g.textBaseline = 'alphabetic';
+    for (const op of ops) {
+      if (op.k === 't') {
+        g.font = op.f; g.fillStyle = op.warna; g.textAlign = op.rata === 'C' ? 'center' : op.rata === 'R' ? 'right' : 'left';
+        g.fillText(op.t, op.x, op.by);
+      } else if (op.k === 'g') {
+        g.strokeStyle = tinta; g.lineWidth = 2; g.setLineDash(op.ganda ? [] : [7, 5]);
+        [0].concat(op.ganda ? [5] : []).forEach(d => { g.beginPath(); g.moveTo(px, op.y + d + 1); g.lineTo(px + CW, op.y + d + 1); g.stroke(); });
+        g.setLineDash([]);
+      } else if (op.k === 'b') {
+        g.fillStyle = tinta; g.beginPath(); (g.roundRect ? g.roundRect(op.x, op.y, op.w, op.h, op.h / 2) : g.rect(op.x, op.y, op.w, op.h)); g.fill();
+        g.fillStyle = '#fff'; g.font = op.f; g.textAlign = 'center'; const sz = parseFloat(op.f.split(' ')[1]); g.fillText(op.t, op.x + op.w / 2, op.y + op.h / 2 + sz * .36);
+      } else if (op.k === 'q') {
+        g.fillStyle = tinta; for (let r = 0; r < op.m.n; r++) for (let k = 0; k < op.m.n; k++) if (op.m.gelap(r, k)) g.fillRect(op.x + k * op.sel, op.y + r * op.sel, op.sel, op.sel);
+      } else if (op.k === 'i') {
+        g.drawImage(op.dither ? Struk._dither(op.img, op.w, op.h) : op.img, op.x, op.y, op.w, op.h);
+      }
+    }
+    if (raster) {
+      const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) { const v = (.3 * p[i] + .59 * p[i + 1] + .11 * p[i + 2]) < 160 && p[i + 3] > 80 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+      g.putImageData(d, 0, 0);
+    }
+    return c;
+  },
+  /** Logo berwarna → hitam-putih bertitik (Atkinson) agar tidak jadi gumpalan hitam di kertas thermal */
+  _dither(img, w, h) {
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h), p = d.data, L = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) L[i] = p[i * 4 + 3] < 80 ? 255 : .3 * p[i * 4] + .59 * p[i * 4 + 1] + .11 * p[i * 4 + 2];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, v = L[i] < 128 ? 0 : 255, e = (L[i] - v) / 8; L[i] = v;
+      [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].forEach(([dx, dy]) => { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy < h) L[yy * w + xx] += e; });
+    }
+    for (let i = 0; i < w * h; i++) { p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = L[i]; p[i * 4 + 3] = 255; }
+    g.putImageData(d, 0, 0);
+    return c;
+  },
   teks(lines) {
     return lines.filter(l => l.jenis === 'teks').map(l => {
       const W = 32; let t = l.teks;
@@ -144,6 +318,11 @@ const Struk = {
     }).join('\n');
   },
   async png(lines, lebar) {
+    const k = await Struk.kanvas(lines, lebar);
+    return new Promise(r => k.toBlob(r, 'image/png'));
+  },
+  /** PNG lama bergaya huruf printer (tidak dipakai lagi; disimpan untuk rujukan) */
+  async pngTeks(lines, lebar) {
     const W = Struk.kolom(lebar), cw = 12, lh = 22, pad = 18, fs = 20;
     let tinggi = pad * 2;
     lines.forEach(l => tinggi += l.jenis === 'qr' ? 190 : l.jenis === 'bar' ? 80 : l.jenis === 'logo' ? 110 : l.ukuran === 2 ? lh * 2 : l.jenis === 'cut' ? 10 : lh);
@@ -178,7 +357,25 @@ const Struk = {
     for (const ch of s) { const c = ch.charCodeAt(0); out.push(c >= 32 && c < 127 ? c : 63); }
     return out;
   },
+  /** Struk rapi sebagai gambar raster (GS v 0): hasil kertas sama dengan pratinjau & PNG */
+  async escposGambar(lines, o = {}) {
+    const c = await Struk.kanvas(lines, o.lebar, { raster: true, ultra: o.ultra }), w = c.width, h = c.height, bw = w >> 3;
+    const px = c.getContext('2d').getImageData(0, 0, w, h).data, b = [0x1B, 0x40, 0x1B, 0x61, 0];
+    for (let y0 = 0; y0 < h; y0 += 128) {
+      const hb = Math.min(128, h - y0);
+      b.push(0x1D, 0x76, 0x30, 0, bw & 0xFF, bw >> 8, hb & 0xFF, hb >> 8);
+      for (let y = y0; y < y0 + hb; y++) for (let xb = 0; xb < bw; xb++) {
+        let v = 0; const i0 = (y * w + xb * 8) * 4;
+        for (let k = 0; k < 8; k++) if (px[i0 + k * 4] < 128) v |= 0x80 >> k;
+        b.push(v);
+      }
+    }
+    b.push(0x1B, 0x64, 3);
+    if (o.potong && lines.some(l => l.jenis === 'cut')) b.push(0x1D, 0x56, 0x42, 0x00);
+    return new Uint8Array(b);
+  },
   async escpos(lines, o = {}) {
+    if (o.gaya !== 'teks') return Struk.escposGambar(lines, o);
     const b = [], P = (...x) => { for (const v of x) { if (Array.isArray(v)) for (const y of v) b.push(y); else b.push(v); } };
     P(0x1B, 0x40);
     if (o.ultra) P(0x1B, 0x33, 20);
@@ -250,10 +447,12 @@ const Struk = {
     const satu = Struk.html(lines, lebar, true);
     const doc = ifr.contentDocument;
     doc.open();
-    doc.write('<!doctype html><html><head><meta charset="utf-8"><style>@page{size:' + lebar + 'mm auto;margin:0}html,body{margin:0;padding:0;background:#fff}body{padding:2mm 3mm}.paper{color:#000;font-family:"Courier New",monospace;line-height:1.3}.ln{white-space:pre;min-height:1.3em}.b{font-weight:700}.s2{font-size:2em;line-height:1.15;font-weight:700}.sh{transform:scaleY(1.8);transform-origin:top;margin-bottom:.4em;font-weight:700}.box{background:#000;color:#fff;padding:0 4px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}img{display:block;margin:0 auto}</style></head><body>' +
+    doc.write('<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"><style>@page{size:' + lebar + 'mm auto;margin:0}html,body{margin:0;padding:0;background:#fff}body{padding:2mm 0 3mm}' + Struk.CSS +
+      '.sr .bx span,.sr .g1,.sr .g2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{page-break-after:always}.pg:last-child{page-break-after:auto}</style></head><body>' +
       Array.from({ length: Math.max(1, rangkap) }, () => '<div class="pg">' + satu + '</div>').join('') + '</body></html>');
     doc.close();
     await Struk.isiGambar(doc.body);
+    try { await Promise.race([doc.fonts.ready, sleep(1500)]); } catch (e) { }
     await sleep(250);
     ifr.contentWindow.focus();
     ifr.contentWindow.print();
@@ -263,7 +462,7 @@ const Struk = {
     const p = Object.assign({}, Struk.cfg.printer, opsi), metode = opsi.metode || p.metode || 'dialog', rangkap = Math.max(1, Math.min(3, num(p.rangkap) || 1));
     try {
       if (metode === 'bluetooth' || metode === 'rawbt') {
-        const satu = await Struk.escpos(lines, { ultra: p.ultra, potong: p.potong, lebar: p.lebar });
+        const satu = await Struk.escpos(lines, { ultra: p.ultra, potong: p.potong, lebar: p.lebar, gaya: p.gaya || 'rapi' });
         const semua = new Uint8Array(satu.length * rangkap); for (let i = 0; i < rangkap; i++) semua.set(satu, i * satu.length);
         if (metode === 'bluetooth') await Struk.bluetooth(semua, opsi.pilihBaru); else Struk.rawbt(semua);
       } else await Struk.dialog(lines, p.lebar, rangkap);
@@ -347,6 +546,7 @@ const Struk = {
         '<button class="btn block" data-png>' + ic('image') + 'Unduh PNG</button>' +
         '<div class="printer-box"><div class="row between"><span class="small muted">Printer</span><span class="small bold" data-pst></span></div>' +
         '<select class="inp sm mt-s" data-m><option value="dialog">Dialog cetak (USB/LAN)</option><option value="bluetooth">Bluetooth langsung</option><option value="rawbt">Aplikasi RawBT (Android)</option></select>' +
+        '<select class="inp sm mt-s hide" data-g title="Hasil cetak di printer thermal"><option value="rapi">Hasil rapi (seperti pratinjau)</option><option value="teks">Teks cepat (printer lama/lambat)</option></select>' +
         '<button class="btn ghost sm mt-s hide" data-ganti>' + ic('refresh') + 'Ganti printer</button></div>' +
         '<span class="grow"></span><button class="btn ' + (o.setelahSimpan ? 'primary' : '') + ' block" data-tutup>' + (o.setelahSimpan ? 'Nota baru →' : 'Tutup') + '</button></div></div>',
       onTutup: o.onTutup
@@ -356,17 +556,20 @@ const Struk = {
       const v = sel.value, nama = LS.get('printer_bt_nama'), on = Struk._bt && Struk._bt.dev.gatt.connected;
       $('[data-pst]', m.el).innerHTML = v === 'bluetooth' ? (nama ? esc(nama) + ' <span class="badge ' + (on ? 'ok' : '') + '">' + (on ? 'Terhubung' : 'Belum tersambung') + '</span>' : '<span class="muted">Belum dipilih</span>') : v === 'rawbt' ? 'Lewat aplikasi RawBT' : 'Printer komputer';
       $('[data-ganti]', m.el).classList.toggle('hide', v !== 'bluetooth');
+      $('[data-g]', m.el).classList.toggle('hide', v === 'dialog');
     };
+    const gs = $('[data-g]', m.el); gs.value = Struk.cfg.printer.gaya === 'teks' ? 'teks' : 'rapi';
+    gs.onchange = () => { LS.set('printer_lokal', Object.assign(LS.get('printer_lokal') || {}, { gaya: gs.value })); Struk.cfg.printer.gaya = gs.value; gambar(); };
     statusPrinter();
     $('[data-ganti]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => { try { await Struk.bluetooth(new Uint8Array([27, 64]), true); UI.toast('Printer tersambung', 'ok'); } catch (er) { if (er.name !== 'NotFoundError') UI.toast(er.message, 'bad'); } statusPrinter(); });
     const gambar = () => {
       lines = Struk.render(Struk.tpl(o.jenis), o.data, lebar);
-      $('[data-p]', m.el).innerHTML = Struk.html(lines, lebar);
+      $('[data-p]', m.el).innerHTML = sel.value !== 'dialog' && gs.value === 'teks' ? Struk.htmlTeks(lines, lebar) : Struk.html(lines, lebar);
       Struk.isiGambar($('[data-p]', m.el));
       $$('[data-l]', m.el).forEach(b => b.classList.toggle('on', +b.dataset.l === lebar));
     };
     $$('[data-l]', m.el).forEach(b => b.onclick = () => { lebar = +b.dataset.l; gambar(); });
-    sel.onchange = () => { $('[data-lm]', m.el).textContent = labelM[sel.value]; LS.set('printer_lokal', Object.assign(LS.get('printer_lokal') || {}, { metode: sel.value })); Struk.cfg.printer.metode = sel.value; statusPrinter(); };
+    sel.onchange = () => { $('[data-lm]', m.el).textContent = labelM[sel.value]; LS.set('printer_lokal', Object.assign(LS.get('printer_lokal') || {}, { metode: sel.value })); Struk.cfg.printer.metode = sel.value; statusPrinter(); gambar(); };
     $('[data-cetak]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => { await Struk.cetak(lines, { metode: sel.value, lebar }); statusPrinter(); });
     $('[data-tutup]', m.el).onclick = () => m.tutup();
     $('[data-png]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
@@ -375,13 +578,36 @@ const Struk = {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: nama }); return; } catch (er) { if (er.name === 'AbortError') return; } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     });
-    $('[data-wa]', m.el).onclick = () => {
-      const teks = '```\n' + Struk.teks(Struk.render(Struk.tpl(o.jenis), o.data, 58)) + '\n```' + (o.data.URL_VERIFIKASI ? '\nCek keaslian: ' + o.data.URL_VERIFIKASI : '');
-      window.open('https://wa.me/' + (o.wa ? hp62(o.wa) : '') + '?text=' + encodeURIComponent(teks), '_blank');
-    };
+    $('[data-wa]', m.el).onclick = () => Struk.kirimWa(o, lines);
     gambar();
     if (o.cetakLangsung) setTimeout(() => $('[data-cetak]', m.el).click(), 120);
     return m;
+  },
+
+  /** Kirim struk ke WA: isi/cek nomor pelanggan dulu → chat pelanggan langsung terbuka berisi struk, tinggal tekan kirim */
+  kirimWa(o, lines) {
+    const teks = Struk.teksWa(lines && lines.length ? lines : Struk.render(Struk.tpl(o.jenis), o.data, 58)) + (o.data.URL_VERIFIKASI ? '\n\nCek keaslian nota: ' + o.data.URL_VERIFIKASI : '');
+    const nama = o.data.PELANGGAN || o.data.PIHAK || o.data.PENERIMA || '';
+    const m = UI.modal({
+      judul: 'Kirim struk lewat WhatsApp', ukuran: 'sm',
+      isi: '<form class="stack" data-f novalidate><div class="field"><label>No. WhatsApp ' + (nama && !/^umum$/i.test(nama) ? esc(nama) : 'pelanggan') + '</label>' +
+        '<input class="inp" name="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx-xxxx-xxxx" value="' + esc(o.wa ? F.hp(o.wa) : '') + '" style="height:48px;font-size:18px;letter-spacing:.02em">' +
+        '<div class="hint" data-h>Chat pelanggan langsung terbuka dengan isi struk. Anda tinggal menekan kirim.</div></div>' +
+        '<details class="small"><summary class="muted" style="cursor:pointer">Lihat isi pesan</summary><pre class="small" style="white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0 0;font-family:inherit;max-height:200px;overflow:auto">' + esc(teks) + '</pre></details></form>',
+      kaki: '<button type="button" class="btn ghost" data-pilih>Pilih kontak di WA</button><button type="button" class="btn primary" data-ok>' + ic('wa') + 'Buka chat</button>'
+    });
+    const f = $('[data-f]', m.el), hp = f.hp, h = $('[data-h]', m.el);
+    const buka = no => { window.open('https://wa.me/' + no + '?text=' + encodeURIComponent(teks), '_blank'); m.tutup(); };
+    const kirim = () => {
+      const no = hp62(hp.value);
+      if (!/^628\d{7,12}$/.test(no)) { h.textContent = 'Nomor WA belum benar. Contoh: 0812 3456 7890'; h.style.color = 'var(--danger)'; hp.focus(); return; }
+      buka(no);
+    };
+    hp.oninput = () => { h.style.color = ''; h.textContent = 'Chat pelanggan langsung terbuka dengan isi struk. Anda tinggal menekan kirim.'; };
+    f.onsubmit = e => { e.preventDefault(); kirim(); };
+    $('[data-ok]', m.el).onclick = kirim;
+    $('[data-pilih]', m.el).onclick = () => buka('');
+    setTimeout(() => { hp.focus(); try { hp.setSelectionRange(hp.value.length, hp.value.length); } catch (e) { } }, 80);
   }
 };
 window.Struk = Struk;

@@ -292,22 +292,60 @@ Hal['sa-user'] = {
   render(el) {
     el.innerHTML = '<div class="stack"><div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari nama, username, toko"></div><span class="grow"></span><button class="btn sm primary" data-baru>' + ic('plus') + 'Pengguna baru</button></div><div data-tbl>' + UI.skel(6) + '</div></div>';
     let rows = [], q = '';
+    const saya = (App.sesi && App.sesi.me && App.sesi.me.id) || '';
     const gambar = () => Tabel.render($('[data-tbl]', el), {
       kunci: 'sauser', baris: rows.filter(u => !q || (u.nama + ' ' + u.username + ' ' + u.nama_toko).toLowerCase().includes(q)), kosong: 'Belum ada pengguna', ikonKosong: 'users',
       kolom: [{ k: 'nama', label: 'Nama', f: u => '<b>' + esc(u.nama) + '</b><div class="tiny muted">@' + esc(u.username) + '</div>' }, { k: 'peran', label: 'Peran', f: u => '<span class="badge ' + (u.peran === 'SUPERADMIN' ? 'violet' : '') + '">' + (u.peran === 'SUPERADMIN' ? 'super admin' : 'owner') + '</span>' },
         { k: 'nama_toko', label: 'Toko', f: u => esc(u.nama_toko || '-') }, { k: 'login_terakhir', label: 'Login terakhir', cls: 'hide-mobile', f: u => u.login_terakhir ? F.tglJam(u.login_terakhir) : '<span class="muted">belum</span>' + (u.wajib_ganti ? ' <span class="badge warn">sandi sementara</span>' : '') },
         { k: 'aktif', label: 'Aktif', f: u => '<label class="switch"><input type="checkbox" data-ak="' + esc(u.id_user) + '" ' + (u.aktif ? 'checked' : '') + '><span></span></label>' },
-        { k: 'x', label: '', f: u => '<div class="row gap-s" style="justify-content:flex-end"><button class="btn sm" data-rs="' + esc(u.id_user) + '" title="Reset sandi">' + ic('key') + '</button><button class="btn sm ghost" data-ed="' + esc(u.id_user) + '">' + ic('edit') + '</button></div>' }],
+        { k: 'x', label: '', f: u => '<div class="row gap-s" style="justify-content:flex-end"><button class="btn sm" data-rs="' + esc(u.id_user) + '" title="Reset sandi">' + ic('key') + '</button><button class="btn sm ghost" data-ed="' + esc(u.id_user) + '" title="Ubah">' + ic('edit') + '</button>' + (u.id_user === saya ? '' : '<button class="btn sm ghost danger-text" data-hp="' + esc(u.id_user) + '" title="Hapus pengguna">' + ic('trash') + '</button>') + '</div>' }],
       setelah: box => {
         $$('[data-ak]', box).forEach(c => c.onchange = async () => { try { await API.call('sa.user.aktif', { id_user: c.dataset.ak, aktif: c.checked }); UI.toast(c.checked ? 'Diaktifkan' : 'Dinonaktifkan', 'ok', 1500); } catch (e) { c.checked = !c.checked; UI.toast(e.message, 'bad'); } });
         $$('[data-rs]', box).forEach(b => b.onclick = async () => { const u = rows.find(x => x.id_user === b.dataset.rs); if (!(await UI.konfirmasi('Buat sandi sementara baru untuk <b>' + esc(u.nama) + '</b>? Sesi lamanya berakhir.'))) return; try { const r = await API.call('sa.user.reset', { id_user: u.id_user }); SA.infoAkun(r, u.nama, u.no_hp); muat(); } catch (e) { UI.toast(e.message, 'bad'); } });
         $$('[data-ed]', box).forEach(b => b.onclick = () => this.form(rows.find(x => x.id_user === b.dataset.ed), muat));
+        $$('[data-hp]', box).forEach(b => b.onclick = () => this.hapus(rows.find(x => x.id_user === b.dataset.hp), rows, muat));
       }
     });
     const muat = () => Promise.all([API.call('sa.user.list', {}, { solo: true }), SA.daftarToko()]).then(([u]) => { rows = u; if (el.isConnected) gambar(); }).catch(e => { $('[data-tbl]', el).innerHTML = UI.kosong(e.message, 'alert'); });
     $('[data-q]', el).oninput = debounce(e => { q = e.target.value.toLowerCase(); gambar(); }, 120);
     $('[data-baru]', el).onclick = () => this.form(null, muat);
     muat();
+  },
+  /** Hapus pengguna. Pengguna terakhir sebuah toko → toko & seluruh datanya ikut dihapus. Wajib ketik username. */
+  hapus(u, rows, selesai) {
+    const sisa = u.id_toko ? rows.filter(x => x.id_toko === u.id_toko && x.id_user !== u.id_user).length : 0;
+    const tokoIkut = u.peran === 'OWNER' && u.id_toko && !sisa;
+    const daftar = tokoIkut ? ['Akun <b>@' + esc(u.username) + '</b> beserta sandi dan sesi login-nya',
+      'Toko <b>' + esc(u.nama_toko || '-') + '</b> dari daftar toko',
+      'Spreadsheet data toko: barang, stok, penjualan, pembelian, pelanggan, supplier, hutang-piutang, kas, laporan',
+      'Folder Drive toko: foto barang dan foto faktur pembelian',
+      'Salinan cadangan harian toko ini',
+      'Tagihan, pembayaran langganan, dan foto bukti transfernya',
+      'Data pembeli pada riwayat kode akses (kodenya ditandai batal)',
+      'Pesan WA/email yang masih antre untuk akun ini']
+      : ['Akun <b>@' + esc(u.username) + '</b> beserta sandi dan sesi login-nya', 'Pesan WA/email yang masih antre untuk akun ini'];
+    const catatan = tokoIkut ? 'Berkas Drive dipindah ke Sampah Google Drive dan terhapus permanen otomatis setelah 30 hari. Sebelum itu masih bisa dipulihkan dari Sampah, tetapi akun dan toko di aplikasi tidak kembali.'
+      : u.id_toko ? 'Toko <b>' + esc(u.nama_toko || '-') + '</b> tidak ikut dihapus karena masih dipakai ' + sisa + ' pengguna lain.' : 'Akun ini tidak terhubung ke toko.';
+    const m = UI.modal({
+      judul: 'Hapus pengguna', ukuran: 'sm',
+      isi: '<div class="stack"><div class="banner danger small">' + ic('alert') + '<div><b>Tidak bisa dibatalkan.</b> Yang akan dihapus:</div></div>' +
+        '<ul class="small" style="margin:0;padding-left:20px;line-height:1.7">' + daftar.map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+        '<div class="small muted">' + catatan + ' Catatan log sistem tetap disimpan untuk jejak audit.</div>' +
+        '<div class="field"><label>Ketik <b>' + esc(u.username) + '</b> untuk konfirmasi</label><input class="inp" data-k autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>',
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn danger" data-ok disabled>' + ic('trash') + 'Hapus permanen</button>'
+    });
+    const inp = $('[data-k]', m.el), ok = $('[data-ok]', m.el);
+    inp.oninput = () => ok.disabled = inp.value.trim().toLowerCase() !== String(u.username).toLowerCase();
+    $('[data-t]', m.el).onclick = () => m.tutup();
+    ok.onclick = () => UI.sibuk(ok, async () => {
+      const r = await API.call('sa.user.hapus', { id_user: u.id_user, konfirmasi: inp.value.trim() });
+      m.tutup();
+      API.lupakan('sa.');
+      if (r.toko) SA.toko = [];
+      UI.toast(r.toko ? 'Pengguna dan toko ' + r.toko + ' dihapus' : 'Pengguna dihapus', 'ok', 4000);
+      selesai && selesai();
+    });
+    setTimeout(() => inp.focus(), 60);
   },
   form(u, selesai) {
     const baru = !u; u = u || { peran: 'OWNER' };
@@ -397,7 +435,7 @@ Hal['sa-tagihan'] = {
     };
   },
   potongan(el) {
-    el.innerHTML = '<div class="grid g3" style="align-items:start"><div class="card span2"><div class="card-title">' + ic('percent') + 'Potongan aktif</div><div data-tbl>' + UI.skel(4) + '</div></div>' +
+    el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="card span2"><div class="card-title">' + ic('percent') + 'Potongan aktif</div><div data-tbl>' + UI.skel(4) + '</div></div>' +
       '<form class="card stack" data-f><div class="card-title">' + ic('plus') + 'Potongan baru</div><div class="field"><label>Toko</label><select class="inp" name="id_toko" required>' + SA.opsiToko('', '— pilih —') + '</select></div>' +
       '<div class="field"><label>Tipe</label><select class="inp" name="tipe"><option value="PERSEN">Persen (%)</option><option value="NOMINAL">Nominal (Rp)</option><option value="GRATIS">Gratis</option></select></div><div class="field"><label>Nilai</label><input class="inp num" name="nilai" inputmode="numeric"></div>' +
       '<div class="fgrid"><div class="field"><label>Mulai periode</label><input class="inp" type="month" name="mulai"></div><div class="field"><label>Sampai periode</label><input class="inp" type="month" name="sampai"></div></div>' +
@@ -422,7 +460,7 @@ Hal['sa-tagihan'] = {
 /* ---------------- NOTIFIKASI ---------------- */
 Hal['sa-notif'] = {
   render(el) {
-    el.innerHTML = '<div class="grid g3" style="align-items:start"><div class="card span2"><div class="card-title">' + ic('bell') + 'Antrean notifikasi<span class="more"><select class="inp sm" data-st><option value="">Semua</option><option value="ANTRI">Antre</option><option value="TERKIRIM">Terkirim</option><option value="GAGAL">Gagal</option></select></span></div><div data-tbl>' + UI.skel(6) + '</div></div>' +
+    el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="card span2"><div class="card-title">' + ic('bell') + 'Antrean notifikasi<span class="more"><select class="inp sm" data-st><option value="">Semua</option><option value="ANTRI">Antre</option><option value="TERKIRIM">Terkirim</option><option value="GAGAL">Gagal</option></select></span></div><div data-tbl>' + UI.skel(6) + '</div></div>' +
       '<div class="stack"><form class="card stack" data-tes><div class="card-title">' + ic('send') + 'Tes kirim WA</div><div class="field"><label>Nomor tujuan</label><input class="inp" name="no_hp" inputmode="tel" placeholder="kosong = WA admin"></div><button class="btn" data-s>' + ic('wa') + 'Kirim tes</button><div class="small" data-hasil></div></form>' +
       '<form class="card stack" data-pg><div class="card-title">' + ic('users') + 'Pengumuman ke semua toko</div><div class="field"><label>Sasaran</label><select class="inp" name="sasaran"><option value="aktif">Toko aktif & uji coba</option><option value="semua">Semua kecuali nonaktif</option></select></div><div class="field"><label>Pesan</label><textarea class="inp" name="pesan" rows="5" placeholder="mis. Pemeliharaan server Minggu pukul 22.00"></textarea></div><button class="btn primary" data-s>' + ic('send') + 'Kirim pengumuman</button><div class="small muted">Dikirim bertahap dengan jeda acak agar nomor WA aman.</div></form></div></div>';
     const muat = () => { $('[data-tbl]', el).innerHTML = UI.skel(6); API.call('sa.notif.list', { status: $('[data-st]', el).value }, { solo: true }).then(rows => Tabel.render($('[data-tbl]', el), {

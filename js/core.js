@@ -27,7 +27,7 @@ const F = {
   jam: s => { const m = String(s || '').match(/(\d{2}):(\d{2})/); return m ? m[1] + '.' + m[2] : ''; },
   tglJam: s => s ? F.tgl(s) + (F.jam(String(s).slice(10)) ? ' ' + F.jam(String(s).slice(10)) : '') : '-',
   periode: p => { const m = String(p || '').match(/^(\d{4})-(\d{2})$/); return m ? BULAN[+m[2] - 1] + ' ' + m[1] : (p || '-'); },
-  hp: s => String(s || '').replace(/^62/, '0'),
+  hp: s => String(s || '').replace(/^62/, '0').replace(/^8/, '08'),   // 8xxx = 0 di depan hilang di Sheets
   inisial: s => String(s || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?'
 };
 const pad2 = n => String(n).padStart(2, '0');

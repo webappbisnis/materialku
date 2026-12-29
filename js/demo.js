@@ -232,7 +232,7 @@ const Demo = (() => {
     if (x.kirim) {
       const a = []; if (db.sistem.FONNTE && k.hp_pembeli) a.push('WA'); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(k.email_pembeli)) a.push('Email');
       k.kirim = a.join('+') || '-';
-      a.forEach(kn => db.notif.unshift({ id: id('N'), kanal: kn === 'WA' ? 'WA' : 'EMAIL', tujuan: kn === 'WA' ? hp62(k.hp_pembeli) : k.email_pembeli, nama: k.pembeli || 'Pembeli', event: 'KODE_PEMBELI', status: 'TERKIRIM', percobaan: 1, respon: 'demo', dibuat: sekarangStr() }));
+      a.forEach(kn => db.notif.unshift({ id: id('N'), kanal: kn === 'WA' ? 'WA' : 'EMAIL', tujuan: kn === 'WA' ? hp62(k.hp_pembeli) : k.email_pembeli, nama: k.pembeli || 'Pembeli', event: x.event || 'KODE_PEMBELI', status: 'TERKIRIM', percobaan: 1, respon: 'demo', dibuat: sekarangStr() }));
     }
     db.kode.push(k);
     return { k, kode: teksKode(n) };
@@ -260,7 +260,7 @@ const Demo = (() => {
       if (!u) {
         const k = db.kode.filter(x => x.status === 'BARU' && x.email_pembeli === email).sort((a, b) => String(a.dibuat).localeCompare(String(b.dibuat)))[0];
         if (k) return { klaim: 'demo|' + k.id_kode + '|' + email, email, nama: k.pembeli || '', no_hp: k.hp_pembeli || '' };
-        throw salah('Email ' + email + ' belum terdaftar di MaterialKu. Sudah membeli? Masuk dengan Google memakai email yang sama dengan email saat membeli, atau ketuk "Punya kode akses?" dan masukkan kode dari email pembelian.', 'BELUM_TERDAFTAR');
+        throw salah('Email ' + email + ' belum terdaftar di MaterialKu. Sudah membeli? Pilih akun Google dengan email yang sama seperti saat checkout di Lynk. Email checkout bukan Gmail atau salah ketik? Hubungi penjual MaterialKu.', 'BELUM_TERDAFTAR');
       }
       return masuk(u);
     },
@@ -303,11 +303,11 @@ const Demo = (() => {
     },
     'sa.kode.kirimUlang'(p, c) {
       const o = db.kode.find(x => x.id_kode === p.id_kode); if (!o) throw salah('Kode tidak ditemukan.');
-      if (o.status !== 'BARU') throw salah('Hanya kode yang belum dipakai yang bisa dikirim ulang.');
+      if (o.status !== 'BARU') throw salah('Hanya pesanan yang belum dipakai yang bisa diubah emailnya.');
       const hp = p.hp !== undefined ? p.hp : o.hp_pembeli, email = p.email !== undefined ? p.email : o.email_pembeli;
       if (!hp && !email) throw salah('Isi No. WA atau email pembeli dulu.');
       o.status = 'BATAL';
-      const b = kodeBaru({ sumber: o.sumber, ref_order: o.ref_order, pembeli: p.nama || o.pembeli, hp, email, catatan: o.catatan, kirim: true }, c);
+      const b = kodeBaru({ sumber: o.sumber, ref_order: o.ref_order, pembeli: p.nama || o.pembeli, hp, email, catatan: o.catatan, kirim: !!p.kirim, event: 'AKSES_PINDAH' }, c);
       o.catatan = (o.catatan ? o.catatan + ' · ' : '') + 'diganti …' + b.k.ujung;
       return { kode: b.kode, baris: pubKode(b.k), kirim: b.k.kirim, app_url: db.sistem.APP_URL };
     },
@@ -318,7 +318,7 @@ const Demo = (() => {
       const nama = ['Pak Darmawan', 'Bu Sri Wahyuni', 'Pak Joko Santoso', 'Bu Lestari', 'Pak Agus Salim', 'Pak Rudi Hartono'][Math.floor(Math.random() * 6)];
       const email = nama.toLowerCase().replace(/^(pak|bu) /, '').replace(/[^a-z]+/g, '.') + Math.floor(10 + Math.random() * 89) + '@gmail.com';
       const order = (Date.now().toString(16) + Math.random().toString(16).slice(2)).slice(0, 32);   // refId format Lynk
-      const b = kodeBaru({ sumber: 'LYNK', ref_order: order, pembeli: nama, email, hp: '08' + Math.floor(1e9 + Math.random() * 8e9), oleh: 'Lynk', catatan: 'Lynk · MaterialKu Lifetime · 199000', kirim: true });
+      const b = kodeBaru({ sumber: 'LYNK', ref_order: order, pembeli: nama, email, hp: '08' + Math.floor(1e9 + Math.random() * 8e9), oleh: 'Lynk', catatan: 'Lynk · MaterialKu Lifetime · 199000', kirim: false });
       db.lynk.terakhir = { waktu: sekarangStr(), hasil: 'KODE_DIBUAT', order, produk: 'MaterialKu Lifetime', email: email.slice(0, 2) + '•••' + email.slice(email.indexOf('@')), wa: 'ada', kode: '…' + b.k.ujung, kirim: b.k.kirim, jumlah: 1, resmi: true };
       return { ok: true, email };
     },
@@ -496,7 +496,7 @@ const Demo = (() => {
     },
     'sa.user.reset'(p) { const u = db.users.find(x => x.id_user === p.id_user); u.pass = Math.random().toString(36).slice(2, 8) + '9W'; u.wajib_ganti = true; return { sandi: u.pass, username: u.username }; },
     'sa.user.aktif'(p, c) { if (p.id_user === c.id) throw salah('Tidak bisa menonaktifkan akun sendiri.'); db.users.find(x => x.id_user === p.id_user).aktif = !!p.aktif; return { ok: true }; },
-    'sa.setting.get'() { const ev = [['PIUTANG_JATUH_TEMPO', 'Piutang pelanggan jatuh tempo'], ['HUTANG_JATUH_TEMPO', 'Hutang supplier jatuh tempo'], ['STOK_MENIPIS', 'Stok menipis'], ['RINGKASAN_HARIAN', 'Ringkasan harian'], ['TAGIHAN_TERBIT', 'Tagihan langganan terbit'], ['TAGIHAN_PENGINGAT', 'Pengingat tagihan langganan'], ['BUKTI_MASUK', 'Bukti transfer masuk (ke admin)'], ['PEMBAYARAN_STATUS', 'Pembayaran diverifikasi/ditolak'], ['AKUN_DIBUAT', 'Info akun baru'], ['KODE_PEMBELI', 'Kode akses ke pembeli (otomatis dari Lynk / kirim ulang)'], ['KODE_DIPAKAI', 'Toko baru aktivasi (ke Super Admin: WA admin / email akun superadmin)'], ['PENGUMUMAN', 'Pengumuman']]; return { nilai: Object.assign({}, db.sistem), daftar: Object.keys(db.sistem).filter(k => !['FONNTE', 'TERBIT_OTOMATIS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF', 'NOTIF_MATRIKS'].includes(k)).map(k => ({ kunci: k, keterangan: { NAMA_USAHA: 'Nama penjual aplikasi (tampil di kwitansi)', APP_URL: 'URL frontend (GitHub Pages)', WA_ADMIN: 'No WA Super Admin: pemberitahuan toko baru & tombol bantuan', LYNK_PRODUK: 'Kata dalam judul produk Lynk yang dibuatkan kode, mis. MaterialKu. Wajib bila akun Lynk menjual produk lain. Kosong = semua pesanan Lynk', REKENING: 'Rekening tujuan transfer langganan', HARGA_BULANAN: 'Harga langganan bawaan (Rp)', MASA_UJI_HARI: 'Lama uji coba (hari)', MASA_TENGGANG_HARI: 'Hari tenggang', HARI_JATUH_TEMPO: 'Tanggal jatuh tempo tagihan', BACKUP_HARI: 'Lama simpan backup (hari)', LINK_BELI: 'Tautan beli kode akses (mis. halaman produk). Kosong = tombol chat WA admin', GOOGLE_CLIENT_ID: 'OAuth Client ID Google (berakhiran .apps.googleusercontent.com). WAJIB: pemilik toko masuk hanya dengan Google' }[k] || '' })), rahasia: [{ kunci: 'FONNTE_TOKEN', ada: !!db.sistem.FONNTE, samaran: db.sistem.FONNTE ? 'ABCD••••••xyz' : '' }], events: ev.map(([k, l]) => ({ kode: k, label: l, wa: true, email: ['TAGIHAN_TERBIT', 'PEMBAYARAN_STATUS', 'AKUN_DIBUAT', 'KODE_PEMBELI', 'KODE_DIPAKAI'].includes(k) })), info: { versi: 'demo', master: '', folder: '', emailSisa: 100 } }; },
+    'sa.setting.get'() { const ev = [['PIUTANG_JATUH_TEMPO', 'Piutang pelanggan jatuh tempo'], ['HUTANG_JATUH_TEMPO', 'Hutang supplier jatuh tempo'], ['STOK_MENIPIS', 'Stok menipis'], ['RINGKASAN_HARIAN', 'Ringkasan harian'], ['TAGIHAN_TERBIT', 'Tagihan langganan terbit'], ['TAGIHAN_PENGINGAT', 'Pengingat tagihan langganan'], ['BUKTI_MASUK', 'Bukti transfer masuk (ke admin)'], ['PEMBAYARAN_STATUS', 'Pembayaran diverifikasi/ditolak'], ['AKUN_DIBUAT', 'Info akun baru'], ['KODE_PEMBELI', 'Kode cadangan ke pembeli (opsional; akses cukup email checkout + Google)'], ['KODE_MANUAL', 'Kode manual ke pembeli (centang "Kirim kode otomatis" saat buat kode)'], ['AKSES_PINDAH', 'Akses dipindah ke Gmail pembeli (tombol "Ubah email")'], ['KODE_DIPAKAI', 'Toko baru aktivasi (ke Super Admin: WA admin / email akun superadmin)'], ['PENGUMUMAN', 'Pengumuman']]; return { nilai: Object.assign({}, db.sistem), daftar: Object.keys(db.sistem).filter(k => !['FONNTE', 'TERBIT_OTOMATIS', 'NOTIF_WA_AKTIF', 'NOTIF_EMAIL_AKTIF', 'NOTIF_MATRIKS'].includes(k)).map(k => ({ kunci: k, keterangan: { NAMA_USAHA: 'Nama penjual aplikasi (tampil di kwitansi)', APP_URL: 'URL frontend (GitHub Pages)', WA_ADMIN: 'No WA Super Admin: pemberitahuan toko baru & tombol bantuan', LYNK_PRODUK: 'Kata dalam judul produk Lynk yang dibuatkan kode, mis. MaterialKu. Wajib bila akun Lynk menjual produk lain. Kosong = semua pesanan Lynk', REKENING: 'Rekening tujuan transfer langganan', HARGA_BULANAN: 'Harga langganan bawaan (Rp)', MASA_UJI_HARI: 'Lama uji coba (hari)', MASA_TENGGANG_HARI: 'Hari tenggang', HARI_JATUH_TEMPO: 'Tanggal jatuh tempo tagihan', BACKUP_HARI: 'Lama simpan backup (hari)', LINK_BELI: 'Tautan beli kode akses (mis. halaman produk). Kosong = tombol chat WA admin', GOOGLE_CLIENT_ID: 'OAuth Client ID Google (berakhiran .apps.googleusercontent.com). WAJIB: pemilik toko masuk hanya dengan Google' }[k] || '' })), rahasia: [{ kunci: 'FONNTE_TOKEN', ada: !!db.sistem.FONNTE, samaran: db.sistem.FONNTE ? 'ABCD••••••xyz' : '' }], events: ev.map(([k, l]) => ({ kode: k, label: l, wa: k !== 'KODE_PEMBELI', email: ['TAGIHAN_TERBIT', 'PEMBAYARAN_STATUS', 'AKUN_DIBUAT', 'KODE_MANUAL', 'AKSES_PINDAH', 'KODE_DIPAKAI'].includes(k) })), info: { versi: 'demo', master: '', folder: '', emailSisa: 100 } }; },
     'sa.setting.simpan'(p) { Object.keys(p.nilai || {}).forEach(k => { if (k in db.sistem) db.sistem[k] = String(p.nilai[k]); }); return { ok: true }; },
     'sa.rahasia.simpan'(p) { if (p.FONNTE_TOKEN) db.sistem.FONNTE = p.FONNTE_TOKEN === '__HAPUS__' ? '' : '1'; return { ok: true }; },
     'sa.notif.list'(p) { return db.notif.filter(n => !p.status || n.status === p.status).slice().reverse(); },

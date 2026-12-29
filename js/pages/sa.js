@@ -38,7 +38,7 @@ Hal['sa-dashboard'] = {
       '<div class="r"><span class="muted">Gateway WhatsApp</span><span>Fonnte ' + (n.fonnte ? '<span class="badge ok">Terpasang</span>' : '<span class="badge">Tidak dipakai (opsional)</span>') + '</span></div>' +
       '<div class="r"><span class="muted">Menunggu kirim</span><b class="num">' + F.angka(n.antri || 0) + '</b></div>' +
       '<div class="r"><span class="muted">Gagal (300 terakhir)</span><b class="num ' + (n.gagal ? 'down' : '') + '">' + F.angka(n.gagal || 0) + '</b></div></div>' +
-      '<div class="small muted mt-s">Kode untuk pembeli dikirim saat itu juga; pesan lain dikirim pemicu waktu tiap 5 menit.</div></div>' +
+      '<div class="small muted mt-s">Pesan ke pembeli Lynk dikirim Lynk sendiri. Pemberitahuan dari MaterialKu dikirim pemicu waktu tiap 5 menit.</div></div>' +
       '<div class="card"><div class="card-title">' + ic('clock') + 'Terakhir aktif<span class="muted small" style="font-weight:400">' + F.angka(d.notaBulanIni) + ' nota bulan ini</span></div><div class="list">' + (d.terakhirAktif.length ? d.terakhirAktif.map(t => '<div class="li"><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(t.nama) + '</div><div class="meta">' + (t.terakhir_aktif ? F.tglJam(t.terakhir_aktif) : 'belum pernah') + '</div></div><span class="small muted num">' + F.angka(t.nota_bulan_ini) + ' nota</span></div>').join('') : UI.kosong('Belum ada toko', 'store')) + '</div></div>' +
       '</div></div>';
     $$('[data-st]', el).forEach(b => b.onclick = () => { Hal['sa-toko'].st = b.dataset.st; App.pergi('sa-toko'); });
@@ -118,19 +118,19 @@ Hal['sa-kode'] = {
     const gambar = () => {
       const h = d.hitung || {};
       const kpi = (ikon, lbl, val, cap, warna) => '<div class="kpi stat"><div class="lbl"><span class="ki"' + (warna ? ' style="background:' + warna + '"' : '') + '>' + ic(ikon) + '</span>' + lbl + '</div><div class="val">' + val + '</div><div class="delta muted">' + cap + '</div></div>';
-      $('[data-kpi]', el).innerHTML = kpi('zap', 'Pesanan Lynk', F.angka(h.lynk || 0), 'kode otomatis bulan ini', 'var(--primary-soft)') + kpi('tag', 'Belum dipakai', F.angka(h.BARU || 0), 'menunggu aktivasi', 'var(--info-soft)') +
+      $('[data-kpi]', el).innerHTML = kpi('zap', 'Pesanan Lynk', F.angka(h.lynk || 0), 'akses otomatis bulan ini', 'var(--primary-soft)') + kpi('tag', 'Belum dipakai', F.angka(h.BARU || 0), 'menunggu aktivasi', 'var(--info-soft)') +
         kpi('store', 'Terpakai', F.angka(h.TERPAKAI || 0), F.angka(h.bulanIni || 0) + ' aktivasi bulan ini', 'var(--success-soft)') + kpi('x', 'Dibatalkan', F.angka(h.BATAL || 0), 'tidak bisa dipakai');
       Tabel.render($('[data-tbl]', el), {
         kunci: 'sakode', kosong: 'Belum ada kode. Kode muncul otomatis saat ada pesanan Lynk, atau buat manual.', ikonKosong: 'tag',
-        baris: d.kode.filter(k => (!st || k.status === st) && (!sb || (k.sumber || 'MANUAL') === sb) && (!q || [k.ujung, k.catatan, k.pembeli, k.email_pembeli, k.hp_pembeli, k.dipakai_email, k.nama_toko, k.ref_order].join(' ').toLowerCase().includes(q))),
+        baris: d.kode.filter(k => (!st || k.status === st) && (!sb || (k.sumber || 'MANUAL') === sb) && (!q || [k.ujung, k.catatan, k.pembeli, k.email_pembeli, F.hp(k.hp_pembeli), k.dipakai_email, k.nama_toko, k.ref_order].join(' ').toLowerCase().includes(q))),
         kolom: [
           { k: 'ujung', label: 'Kode', f: k => '<b style="font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em;white-space:nowrap">MK-····-' + esc(k.ujung) + '</b><div class="tiny">' + (k.sumber === 'LYNK' ? '<span class="badge violet">Lynk</span>' : '<span class="muted">Manual</span>') + '</div>' },
           { k: 'status', label: 'Status', f: k => badge(k.status) },
-          { k: 'pembeli', label: 'Pembeli', f: k => (k.pembeli || k.email_pembeli || k.hp_pembeli) ? '<b>' + esc(k.pembeli || '-') + '</b><div class="tiny muted">' + esc([k.email_pembeli, k.hp_pembeli].filter(Boolean).join(' · ')) + '</div>' : (k.catatan ? esc(k.catatan) : '<span class="muted">-</span>') },
+          { k: 'pembeli', label: 'Pembeli', f: k => (k.pembeli || k.email_pembeli || k.hp_pembeli) ? '<b>' + esc(k.pembeli || '-') + '</b><div class="tiny muted">' + esc([k.email_pembeli, F.hp(k.hp_pembeli)].filter(Boolean).join(' · ')) + '</div>' : (k.catatan ? esc(k.catatan) : '<span class="muted">-</span>') },
           { k: 'kirim', label: 'Dikirim', cls: 'hide-mobile', f: k => k.kirim && k.kirim !== '-' ? '<span class="badge ok">' + esc(k.kirim) + '</span>' : k.kirim === '-' ? '<span class="badge bad">Tidak terkirim</span>' : '<span class="muted">manual</span>' },
           { k: 'nama_toko', label: 'Dipakai untuk', f: k => k.status === 'TERPAKAI' ? '<b>' + esc(k.nama_toko || '-') + '</b><div class="tiny muted">' + esc(k.dipakai_email || '') + ' · ' + F.tglJam(k.dipakai_at) + '</div>' : '<span class="muted">-</span>' },
           { k: 'dibuat', label: 'Dibuat', cls: 'hide-mobile', f: k => F.tglJam(k.dibuat) + (k.ref_order ? '<div class="tiny muted">' + esc(k.ref_order) + '</div>' : k.oleh ? '<div class="tiny muted">' + esc(k.oleh) + '</div>' : '') },
-          { k: 'x', label: '', f: k => k.status === 'BARU' && k.id_kode !== 'KDADEMO' ? '<div class="row gap-s" style="flex-wrap:nowrap"><button class="btn sm" data-ku="' + esc(k.id_kode) + '">' + ic('send') + 'Kirim ulang</button><button class="btn sm ghost icon danger-text" data-bt="' + esc(k.id_kode) + '" title="Batalkan kode" aria-label="Batalkan kode">' + ic('x') + '</button></div>' : '' }
+          { k: 'x', label: '', f: k => k.status === 'BARU' && k.id_kode !== 'KDADEMO' ? '<div class="row gap-s" style="flex-wrap:nowrap"><button class="btn sm" data-ku="' + esc(k.id_kode) + '">' + ic('edit') + 'Ubah email</button><button class="btn sm ghost icon danger-text" data-bt="' + esc(k.id_kode) + '" title="Batalkan kode" aria-label="Batalkan kode">' + ic('x') + '</button></div>' : '' }
         ],
         setelah: box => {
           $$('[data-bt]', box).forEach(b => b.onclick = async () => {
@@ -157,29 +157,31 @@ Hal['sa-kode'] = {
   /** Teks statis untuk kolom pesan setelah pembelian di produk Lynk (kodenya dikirim terpisah oleh sistem) */
   teksLynk(r) {
     const url = (r.app_url || App.appUrl()).replace(/\/?$/, '/');
-    return 'Terima kasih sudah membeli MaterialKu! 🙏\n' +
-      'Aktifkan toko (sekali saja):\n1. Buka ' + url + '\n2. Ketuk "Lanjutkan dengan Google", pilih Gmail yang SAMA dengan email saat membeli\n3. Isi nama toko, selesai\n' +
-      'Kode cadangan juga dikirim ke email Anda (cek Spam/Promosi).' + (r.wa_admin ? ' Bantuan: wa.me/' + hp62(r.wa_admin) : '');
+    return 'Akses MaterialKu Anda sudah aktif ✅\n' +
+      '1. Buka ' + url + '#aktivasi\n2. Ketuk "Lanjutkan dengan Google", pilih Gmail yang SAMA dengan email saat membeli\n3. Isi nama toko, selesai\n' +
+      'Selanjutnya cukup masuk dengan Gmail itu.\n\n' +
+      'Email checkout bukan Gmail? Login Google tidak bisa dipakai. Kirim Gmail Anda ke admin' + (r.wa_admin ? ': wa.me/' + hp62(r.wa_admin) : '') + ', akses kami pindahkan.';
   },
   kartuLynk(box, r, segarkan) {
     const t = r.terakhir || {}, url = this.urlWebhook(r.kunci);
     const st = {
-      TES: ['ok', 'Tes dari Lynk diterima', 'Sambungan berhasil. Pesanan berikutnya otomatis dibuatkan kode.'],
-      KODE_DIBUAT: ['ok', 'Kode ' + (t.kode || '') + ' dibuat', 'Pesanan ' + (t.order || '-') + ' · dikirim lewat ' + (t.kirim || '-') + (t.email ? ' · ' + t.email : '')],
-      GANDA: ['info', 'Kiriman ulang dari Lynk', 'Pesanan ' + (t.order || '-') + ' sudah punya kode ' + (t.kode || '') + ', tidak dibuat dobel.'],
+      TES: ['ok', 'Tes dari Lynk diterima', 'Sambungan berhasil. Pesanan berikutnya otomatis mendapat akses.'],
+      KODE_DIBUAT: ['ok', 'Akses aktif' + (t.email ? ' untuk ' + t.email : ''), 'Pesanan ' + (t.order || '-') + ' · jatah ' + (t.kode || '') + (t.kirim && t.kirim !== '-' ? ' · kode cadangan dikirim lewat ' + t.kirim : '')],
+      GANDA: ['info', 'Kiriman ulang dari Lynk', 'Pesanan ' + (t.order || '-') + ' sudah punya akses ' + (t.kode || '') + ', tidak dibuat dobel.'],
       DILEWATI: ['', 'Pesanan dilewati', t.alasan === 'produk lain' ? 'Produk "' + (t.produk || '-') + '" tidak cocok dengan saringan produk di Pengaturan.' : String(t.alasan || '')],
-      GAGAL: ['bad', 'Kode tidak bisa dibuat', String(t.alasan || '') + (t.kolom && t.kolom.length ? '. Kolom yang diterima: ' + t.kolom.join(', ') : '')]
+      GAGAL: ['bad', 'Akses tidak bisa dibuat', String(t.alasan || '') + (t.kolom && t.kolom.length ? '. Kolom yang diterima: ' + t.kolom.join(', ') : '')]
     }[t.hasil];
     const peringatan = [];
     if (r.google === false) peringatan.push('<b>google client id</b> belum diisi di Pengaturan, jadi pembeli belum bisa masuk dengan Google.');
-    if (!r.produk) peringatan.push('Saringan <b>lynk produk</b> kosong: semua pesanan di akun Lynk ini dibuatkan kode MaterialKu. Isi (mis. MaterialKu) bila akun Lynk menjual produk lain.');
+    if (!r.produk) peringatan.push('Saringan <b>lynk produk</b> kosong: semua pesanan di akun Lynk ini mendapat akses MaterialKu. Isi (mis. MaterialKu) bila akun Lynk menjual produk lain.');
+    if (!r.wa_admin) peringatan.push('<b>wa admin</b> belum diisi di Pengaturan, jadi pesan Lynk belum memuat nomor Anda untuk pembeli yang checkout tanpa Gmail.');
     if (!r.app_url) peringatan.push('Alamat aplikasi (<b>app url</b>) belum diisi di Pengaturan, jadi tautan aktivasi di pesan belum lengkap.');
-    if (r.email_sisa != null && r.email_sisa < 10) peringatan.push('Kuota email hari ini tinggal <b>' + F.angka(r.email_sisa) + '</b>. Kode cadangan bisa tertunda, tetapi pembeli tetap bisa aktivasi lewat Google dengan email pembelian.');
-    box.innerHTML = '<div class="card"><div class="card-title">' + ic('zap') + 'Kode otomatis dari Lynk' + (st ? '<span class="badge ' + st[0] + '">' + (t.hasil === 'GAGAL' ? 'Perlu dicek' : 'Tersambung') + '</span>' : '<span class="badge">Belum tersambung</span>') + '</div>' +
-      '<p class="small muted" style="margin:0 0 10px">Setiap pesanan yang <b>sudah dibayar</b> di Lynk langsung dicatat atas email pembeli. Pembeli cukup ketuk <b>Lanjutkan dengan Google</b> memakai email itu; kode cadangan dikirim ke emailnya. Tanpa kirim manual, tanpa Fonnte.</p>' +
+    if (r.email_sisa != null && r.email_sisa < 10) peringatan.push('Kuota email hari ini tinggal <b>' + F.angka(r.email_sisa) + '</b>. Pemberitahuan email bisa tertunda, tetapi pembeli tetap bisa aktivasi lewat Google dengan email pembelian.');
+    box.innerHTML = '<div class="card"><div class="card-title">' + ic('zap') + 'Akses otomatis dari Lynk' + (st ? '<span class="badge ' + st[0] + '">' + (t.hasil === 'GAGAL' ? 'Perlu dicek' : 'Tersambung') + '</span>' : '<span class="badge">Belum tersambung</span>') + '</div>' +
+      '<p class="small muted" style="margin:0 0 10px">Setiap pesanan yang <b>sudah dibayar</b> di Lynk langsung dicatat atas email pembeli. Email checkout = akses: pembeli cukup ketuk <b>Lanjutkan dengan Google</b> memakai email itu. Semua pesan ke pembeli dikirim Lynk (invoice + Custom Message); Anda tidak perlu mengirim apa pun.</p>' +
       (st ? '<div class="banner small ' + (st[0] === 'bad' ? 'danger' : st[0] === 'ok' ? 'success' : 'info') + '">' + ic(st[0] === 'bad' ? 'alert' : 'check') + '<div><b>' + esc(st[1]) + '</b> · ' + F.tglJam(t.waktu) + '<br>' + esc(st[2]) + '</div></div>' : '') +
       peringatan.map(p => '<div class="banner small mt-s">' + ic('alert') + '<div>' + p + '</div></div>').join('') +
-      '<div class="field mt"><label>URL webhook (tempel di Lynk)</label><div class="lynk-url" data-url>' + esc(url) + '</div><div class="hint">Rahasiakan URL ini: siapa pun yang tahu bisa membuat kode. Bila bocor, ketuk <b>Ganti kunci</b> lalu tempel URL baru di Lynk.</div></div>' +
+      '<div class="field mt"><label>URL webhook (tempel di Lynk)</label><div class="lynk-url" data-url>' + esc(url) + '</div><div class="hint">Rahasiakan URL ini: siapa pun yang tahu bisa membuat akses palsu. Bila bocor, ketuk <b>Ganti kunci</b> lalu tempel URL baru di Lynk.</div></div>' +
       '<div class="row wrap gap-s mt-s"><button class="btn sm primary" data-cu>' + ic('copy') + 'Salin URL</button><button class="btn sm" data-tl>' + ic('copy') + 'Salin teks pesan Lynk</button><button class="btn sm ghost" data-gk>' + ic('refresh') + 'Ganti kunci</button>' +
       (API.demo() ? '<button class="btn sm" data-sim style="background:var(--lime);color:#1F1F1F;border-color:transparent">' + ic('zap') + 'Simulasikan pesanan Lynk</button>' : '') + '</div>' +
       '<details class="mt"><summary class="small bold" style="cursor:pointer">Cara memasang di Lynk (sekali saja)</summary><ol class="small" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px">' +
@@ -187,12 +189,13 @@ Hal['sa-kode'] = {
       '<li>Ketuk <b>Test URL</b>. Kartu ini berubah menjadi <b>Tes dari Lynk diterima</b> (muat ulang halaman ini).</li>' +
       '<li>Edit produk MaterialKu → <b>Platform: Other (link)</b> → isi <code>' + esc((r.app_url || App.appUrl()).replace(/\/?$/, '/')) + '#aktivasi</code>.</li>' +
       '<li>Isi <b>Custom Message</b> dengan <b>teks pesan Lynk</b> (tombol Salin di atas, di bawah 400 huruf).</li>' +
+      '<li>Tulis di deskripsi produk: <b>"Gunakan Gmail saat checkout"</b>. Email checkout itulah akses pembeli.</li>' +
       '<li>Opsional: nyalakan <b>Enable Whatsapp notification</b> (Rp600/transaksi) agar link juga sampai ke WA pembeli.</li>' +
       '<li>Judul produk harus memuat kata di <b>lynk produk</b> (Pengaturan). Satu akun Lynk menjual beberapa aplikasi? Webhook Lynk hanya satu per akun: tempel URL Lynk Hub di Lynk, lalu URL ini masuk daftar tujuan Hub.</li></ol></details></div>';
     $('[data-cu]', box).onclick = () => UI.salin(url);
     $('[data-tl]', box).onclick = () => UI.salin(this.teksLynk(r));
     $('[data-gk]', box).onclick = async () => {
-      if (!(await UI.konfirmasi('Buat kunci baru? URL lama langsung <b>tidak berlaku</b>. Setelah ini, tempel URL baru di Lynk agar pesanan tetap dibuatkan kode.', { ok: 'Ganti kunci' }))) return;
+      if (!(await UI.konfirmasi('Buat kunci baru? URL lama langsung <b>tidak berlaku</b>. Setelah ini, tempel URL baru di Lynk agar pesanan tetap mendapat akses.', { ok: 'Ganti kunci' }))) return;
       try { await API.call('sa.lynk.kunci', {}); UI.toast('Kunci diganti. Tempel URL baru di Lynk.', 'ok', 4000); segarkan(); } catch (e) { UI.toast(e.message, 'bad'); }
     };
     const sim = $('[data-sim]', box);
@@ -225,28 +228,47 @@ Hal['sa-kode'] = {
   },
   kirimUlang(k, selesai) {
     const m = UI.modal({
-      judul: 'Kirim ulang kode', ukuran: 'sm',
-      isi: '<form class="stack" data-f><p class="small muted" style="margin:0">Kode lama <b>MK-····-' + esc(k.ujung) + '</b> dibatalkan, lalu kode baru dikirim ke pembeli. Perbaiki nomor/email bila salah ketik.</p>' +
+      judul: 'Ubah email pembeli', ukuran: 'sm',
+      isi: '<form class="stack" data-f><p class="small muted" style="margin:0">Untuk pembeli yang checkout tanpa Gmail atau salah ketik email. Akses dipindah ke <b>Gmail</b> di bawah (jatah lama <b>…' + esc(k.ujung) + '</b> dibatalkan). Setelah disimpan, pembeli tinggal ketuk <b>Lanjutkan dengan Google</b> memakai Gmail itu.</p>' +
         '<div class="field"><label>Nama pembeli</label><input class="inp" name="nama" value="' + esc(k.pembeli || '') + '"></div>' +
-        '<div class="fgrid"><div class="field"><label>No. WA</label><input class="inp" name="hp" inputmode="tel" value="' + esc(k.hp_pembeli || '') + '"></div><div class="field"><label>Email</label><input class="inp" name="email" type="email" autocapitalize="none" value="' + esc(k.email_pembeli || '') + '"></div></div>' +
+        '<div class="fgrid"><div class="field"><label>No. WA</label><input class="inp" name="hp" inputmode="tel" value="' + esc(F.hp(k.hp_pembeli)) + '"></div><div class="field"><label>Email</label><input class="inp" name="email" type="email" autocapitalize="none" value="' + esc(k.email_pembeli || '') + '"></div></div>' +
+        '<label class="check"><input type="checkbox" name="kirim" checked> Kirim pesan akses ke pembeli (WA lewat Fonnte bila aktif, dan email)</label>' +
         '<div class="err small" data-err></div></form>',
-      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('send') + 'Kirim kode baru</button>'
+      kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('check') + 'Simpan</button>'
     });
     const f = $('[data-f]', m.el);
     $('[data-t]', m.el).onclick = () => m.tutup();
     $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {
       const v = Object.fromEntries(new FormData(f));
-      const r = await API.call('sa.kode.kirimUlang', { id_kode: k.id_kode, nama: v.nama, hp: v.hp, email: v.email });
+      const r = await API.call('sa.kode.kirimUlang', { id_kode: k.id_kode, nama: v.nama, hp: v.hp, email: v.email, kirim: !!v.kirim });
       m.tutup(); selesai && selesai();
-      this.hasil({ kode: [{ kode: r.kode, label: 'selamanya' }], app_url: r.app_url, kirim: r.kirim }, { nama: v.nama, wa: v.hp });
+      this.hasilUbahEmail(r, v);
     }).catch(ex => { $('[data-err]', m.el).textContent = ex.message; });
   },
-  pesanWa(kode, r, nama) {
+  /** Setelah Ubah email: tanpa kode, pembeli cukup masuk Google dengan Gmail baru (pesan sama dengan AKSES_PINDAH di server) */
+  hasilUbahEmail(r, v) {
+    const url = (r.app_url || App.appUrl()).replace(/\/?$/, '/'), email = (r.baris && r.baris.email_pembeli) || v.email || '';
+    const kirim = r.kirim && r.kirim !== '-' ? r.kirim : '', viaWa = /WA/.test(kirim);
+    const pesan = 'Halo ' + (v.nama ? 'kak ' + v.nama : 'kak') + ', ini akses *MaterialKu* Anda ✅\n\nEmail: *' + email + '*\nLink: ' + url + '#aktivasi\n\n' +
+      'Cara masuk: buka link, ketuk *Lanjutkan dengan Google*, pilih Gmail di atas, lalu isi nama toko.\n\nBerlaku selamanya, tanpa biaya bulanan.';
+    const info = kirim ? 'Pesan akses sudah dikirim lewat <b>' + esc(kirim) + '</b>.' + (viaWa ? '' : ' WA otomatis butuh token Fonnte; kirim WA dengan tombol di bawah.') : 'Pesan belum dikirim ke pembeli; kirim dengan tombol di bawah.';
+    const m = UI.modal({
+      judul: viaWa ? 'Akses terkirim ke WA pembeli' : 'Email pembeli diubah', ukuran: 'sm',
+      isi: '<div class="banner success small">' + ic('check') + '<div>Akses sekarang atas <b>' + esc(email || '-') + '</b>. ' + info + '</div></div>' +
+        '<div class="field mt"><label>Pesan untuk pembeli</label><pre class="wa-pratinjau">' + esc(pesan) + '</pre></div>',
+      kaki: (v.hp ? '<button class="btn' + (viaWa ? '' : ' success') + '" data-kirim>' + ic('wa') + 'Kirim lewat WA saya</button>' : '<button class="btn" data-sp>' + ic('copy') + 'Salin pesan</button>') + '<button class="btn primary" data-t>Selesai</button>'
+    });
+    const sp = $('[data-sp]', m.el); if (sp) sp.onclick = () => UI.salin(pesan);
+    const kr = $('[data-kirim]', m.el); if (kr) kr.onclick = () => window.open('https://wa.me/' + hp62(v.hp) + '?text=' + encodeURIComponent(pesan), '_blank', 'noopener');
+    $('[data-t]', m.el).onclick = () => m.tutup();
+  },
+  /** Pesan kode manual (sama dengan KODE_MANUAL di server) */
+  pesanWa(kode, r, nama, email) {
     const url = (r.app_url || App.appUrl()).replace(/\/?$/, '/');
-    return 'Halo' + (nama ? ' ' + nama : '') + ', terima kasih sudah membeli *MaterialKu* 🙏\n\n' +
-      'Kode akses Anda: *' + kode + '*\nMasa aktif: *selamanya* (sekali bayar, tanpa biaya bulanan)\n\n' +
-      'Cara mengaktifkan toko:\n1. Buka ' + url + '#aktivasi=' + kode + '\n2. Isi email Google (Gmail) Anda dan nama toko\n3. Ketuk *Aktifkan toko*, tunggu ±15 detik\n\n' +
-      'Setelah aktif, masuk dengan tombol *Lanjutkan dengan Google* memakai email tadi. Satu kode untuk satu toko, jangan dibagikan.';
+    return 'Halo ' + (nama ? 'kak ' + nama : 'kak') + ', ini akses *MaterialKu* Anda ✅\n\n' +
+      'Email: *' + (email || '(Gmail Anda)') + '*\nKode akses: *' + kode + '*\nLink: ' + url + '#aktivasi=' + kode + '\n\n' +
+      'Cara masuk: buka link, isi Gmail di atas dan nama toko, lalu ketuk *Aktifkan toko*. Berikutnya cukup ketuk *Lanjutkan dengan Google* memakai Gmail itu.\n\n' +
+      'Berlaku selamanya. Satu kode untuk satu toko, jangan dibagikan.';
   },
   hasil(r, v) {
     const k = r.kode[0], terkirim = r.kirim && r.kirim !== '-';
@@ -255,12 +277,12 @@ Hal['sa-kode'] = {
       isi: (terkirim ? '<div class="banner success small">' + ic('check') + '<div>Sistem sudah mengirim kode ini lewat <b>' + esc(r.kirim) + '</b>.' + (/Email/.test(r.kirim) ? ' Minta pembeli memeriksa folder Spam/Promosi bila email belum terlihat.' : '') + '</div></div>' :
         '<div class="banner small">' + ic('alert') + '<div>Kode utuh hanya tampil <b>sekali ini</b>. Salin atau kirim sekarang sebelum menutup jendela.</div></div>') +
         '<div class="kode-hasil mt"><div class="kd"><div style="min-width:0"><b>' + esc(k.kode) + '</b><div class="tiny muted">selamanya</div></div><button class="btn sm" data-sk title="Salin kode">' + ic('copy') + 'Salin</button></div></div>' +
-        '<div class="field mt"><label>Pesan untuk pembeli</label><pre class="wa-pratinjau">' + esc(this.pesanWa(k.kode, r, v.nama)) + '</pre></div>',
+        '<div class="field mt"><label>Pesan untuk pembeli</label><pre class="wa-pratinjau">' + esc(this.pesanWa(k.kode, r, v.nama, v.email)) + '</pre></div>',
       kaki: (v.wa ? '<button class="btn ' + (terkirim ? '' : 'success') + '" data-kirim>' + ic('wa') + 'Kirim lewat WA saya</button>' : '<button class="btn" data-sp>' + ic('copy') + 'Salin pesan</button>') + '<button class="btn primary" data-t>Selesai</button>'
     });
     $('[data-sk]', m.el).onclick = () => UI.salin(k.kode);
-    const sp = $('[data-sp]', m.el); if (sp) sp.onclick = () => UI.salin(this.pesanWa(k.kode, r, v.nama));
-    const kr = $('[data-kirim]', m.el); if (kr) kr.onclick = () => window.open('https://wa.me/' + hp62(v.wa) + '?text=' + encodeURIComponent(this.pesanWa(k.kode, r, v.nama)), '_blank', 'noopener');
+    const sp = $('[data-sp]', m.el); if (sp) sp.onclick = () => UI.salin(this.pesanWa(k.kode, r, v.nama, v.email));
+    const kr = $('[data-kirim]', m.el); if (kr) kr.onclick = () => window.open('https://wa.me/' + hp62(v.wa) + '?text=' + encodeURIComponent(this.pesanWa(k.kode, r, v.nama, v.email)), '_blank', 'noopener');
     $('[data-t]', m.el).onclick = async () => { if (terkirim || await UI.konfirmasi('Sudah menyalin atau mengirim kodenya? Setelah ditutup, kode utuh tidak bisa dilihat lagi.', { ok: 'Sudah, tutup' })) m.tutup(); };
   }
 };

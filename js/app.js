@@ -71,8 +71,7 @@ const App = {
       '<p class="sub">Kelola toko bangunan dari satu layar</p>' +
       '<div class="stack login-g hide" data-gblok><div class="banner info small">' + ic('shield') + '<div>Pemilik toko masuk dengan akun Google yang <b>emailnya dipakai saat membeli atau aktivasi</b>.</div></div>' +
       '<div class="g-wrap" data-g></div><div class="err small" data-gerr></div></div>' +
-      '<div class="login-or"><span>belum punya akun?</span></div>' +
-      '<button type="button" class="btn block lg login-alt kode" data-aktivasi>' + ic('tag') + '<span>Punya kode akses? <b>Aktifkan di sini</b></span></button>' +
+      '<button type="button" class="btn ghost sm login-admin" data-aktivasi>' + ic('tag') + 'Punya kode akses?</button>' +
       '<button type="button" class="btn ghost sm login-admin" data-pakai>' + ic('key') + 'Masuk dengan sandi (admin)</button>' +
       '<form class="stack hide" data-f autocomplete="on"><div class="login-or"><span>masuk dengan sandi</span></div>' +
       '<div class="field"><label for="lu">Email atau username</label><input id="lu" class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>' +
@@ -81,7 +80,7 @@ const App = {
       '<button class="btn primary lg block" data-masuk>Masuk</button></form>' +
       (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: ketuk <b>Lanjutkan dengan Google</b> → <b>pemilik.demo@gmail.com</b><br>Super admin: <b>Masuk dengan sandi</b> → <b>admin</b> / <b>admin123</b><br>Kode akses contoh: <b>MK-DEMO-2026</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
-      '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.1') + '</span></div></div></div>';
+      '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.2') + '</span></div></div></div>';
     const box = $('#app .login-card'), f = $('[data-f]', box);
     const bukaForm = fokus => { f.classList.remove('hide'); $('[data-pakai]', box).classList.add('hide'); if (fokus) setTimeout(() => $('#lu') && $('#lu').focus(), 30); };
     $('[data-pakai]', box).onclick = () => bukaForm(true);
@@ -124,7 +123,7 @@ const App = {
     const el = $('[data-g]', blok), err = $('[data-gerr]', blok), demo = API.demo();
     const beli = $('[data-beli]');
     const link = k.link_beli || (k.wa_admin ? 'https://wa.me/' + hp62(k.wa_admin) + '?text=' + encodeURIComponent('Halo, saya ingin membeli MaterialKu untuk toko saya.') : '');
-    if (beli) beli.innerHTML = link ? 'Belum punya kode? <a href="' + esc(link) + '" target="_blank" rel="noopener">Beli MaterialKu</a>' : '';
+    if (beli) beli.innerHTML = link ? 'Belum membeli? <a href="' + esc(link) + '" target="_blank" rel="noopener">Beli MaterialKu</a>' : '';
     if (!demo && !k.google_client_id) {
       blok.classList.add('hide');
       $('[data-f]').classList.remove('hide'); $('[data-pakai]').classList.add('hide');
@@ -132,7 +131,7 @@ const App = {
     }
     blok.classList.remove('hide');
     if (App.dalamApp()) {
-      el.innerHTML = '<div class="banner small" style="text-align:left">' + ic('alert') + '<div>Masuk dengan Google tidak bisa dari browser bawaan WhatsApp/Instagram. Ketuk <b>⋮</b> lalu <b>Buka di Chrome</b> (iPhone: buka di Safari). Aktivasi kode tetap bisa dari sini.</div></div>' +
+      el.innerHTML = '<div class="banner small" style="text-align:left">' + ic('alert') + '<div>Masuk dengan Google tidak bisa dari browser bawaan WhatsApp/Instagram. Ketuk <b>⋮</b> lalu <b>Buka di Chrome</b> (iPhone: buka di Safari).</div></div>' +
         '<button type="button" class="btn sm" data-salin-link>' + ic('copy') + 'Salin tautan aplikasi</button>';
       $('[data-salin-link]', el).onclick = () => UI.salin(location.href.replace(/#.*$/, ''));
       return;
@@ -171,8 +170,9 @@ const App = {
     } catch (e) {
       tunggu.remove();
       if (!err) return UI.toast(e.message, 'bad', 6000);
-      err.innerHTML = esc(e.message) + (e.code === 'BELUM_TERDAFTAR' ? ' <button type="button" class="btn sm" data-kd>' + ic('tag') + 'Aktifkan dengan kode</button>' : '');
-      const kd = $('[data-kd]', err); if (kd) kd.onclick = () => App.aktivasi();
+      // Belum terdaftar: tombol WA penjual (email checkout bukan Gmail / salah ketik → penjual memindahkan aksesnya)
+      const wa = (App.konfig() || {}).wa_admin;
+      err.innerHTML = esc(e.message) + (e.code === 'BELUM_TERDAFTAR' && wa ? ' <a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/' + hp62(wa) + '?text=' + encodeURIComponent('Halo, saya sudah membeli MaterialKu tetapi email Google saya belum terdaftar.') + '">' + ic('wa') + 'Hubungi penjual</a>' : '');
     }
   },
   setelahMasuk(d, sambut) {
@@ -188,7 +188,7 @@ const App = {
       isi: '<div class="banner success small">' + ic('check') + '<div>Terima kasih sudah membeli MaterialKu. Toko akan dibuat untuk akun <b>' + esc(d.email) + '</b>, aktif <b>selamanya</b>.</div></div>' +
         '<form class="stack mt" data-f autocomplete="on"><div class="fgrid"><div class="field"><label>Nama toko *</label><input class="inp" name="nama_toko" required minlength="3" autocomplete="organization" placeholder="mis. TB Maju Jaya"></div>' +
         '<div class="field"><label>Nama Anda</label><input class="inp" name="nama" autocomplete="name" placeholder="nama pemilik" value="' + esc(d.nama || '') + '"></div></div>' +
-        '<div class="field"><label>No. WhatsApp</label><input class="inp" name="no_hp" inputmode="tel" autocomplete="tel" placeholder="opsional, mis. 0812xxxxxxxx" value="' + esc(d.no_hp || '') + '"></div>' +
+        '<div class="field"><label>No. WhatsApp</label><input class="inp" name="no_hp" inputmode="tel" autocomplete="tel" placeholder="opsional, mis. 0812xxxxxxxx" value="' + esc(F.hp(d.no_hp)) + '"></div>' +
         '<div class="err small" data-err></div></form>',
       kaki: '<button class="btn ghost" data-t>Batal</button><button class="btn primary" data-s>' + ic('check') + 'Buat toko</button>'
     });

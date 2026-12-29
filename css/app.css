@@ -584,6 +584,8 @@ img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: 
 .login-g .banner { align-items: flex-start; line-height: 1.45; }
 .g-wrap { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
 .g-wrap > div:not(.banner) { max-width: 100%; }
+/* Iframe tombol Google bertema terang; di mode gelap (color-scheme: dark) browser memberi latar putih pekat bila skemanya beda */
+.g-wrap iframe { color-scheme: light; }
 .g-demo { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; width: 100%; max-width: 360px; border-radius: 999px; border: 1px solid #DADCE0; background: #fff; color: #1F1F1F; font: 500 15px/1 inherit; font-family: inherit; cursor: pointer; }
 .g-demo:hover { background: #F8F9FA; }
 [data-theme="dark"] .g-demo { background: #131314; border-color: #8E918F; color: #E3E3E3; }

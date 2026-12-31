@@ -9,16 +9,22 @@ const Bus = {
 
 class ApiError extends Error { constructor(m, code) { super(m); this.code = code || ''; } }
 
+/** Alamat server: Supabase (API_URL) bila diisi, selain itu Apps Script lama (GAS_URL). Kosong = mode demo. */
+window.alamatServer = () => String(window.API_URL || window.GAS_URL || '').trim();
+(function () {                                                    // sambungan ke server dibuka lebih awal
+  try { const o = new URL(alamatServer()).origin, l = document.createElement('link'); l.rel = 'preconnect'; l.href = o; document.head.appendChild(l); } catch (e) { }
+})();
+
 const API = {
   _inflight: {}, _antri: [], _timer: null, _mem: new Map(),
   // Aksi baca boleh digabung (batch) & dibagi (dedupe). Aksi tulis selalu dikirim sendiri, langsung.
   BACA: /^(boot|ping|auth\.me|dash\.|lap\.|katalog\.get|kontak\.get|stok\.(peta|kartu)|toko\.pengaturan|struk\.(get|riwayat)|langganan\.(saya|kwitansi)|hutang\.(ringkasan|rincian)|kasir\.(ringkasan|riwayat)|sa\.(dashboard|setting\.get|migrasi\.pindai|tagihan\.pending))|\.(list|detail)$/,
-  demo: () => !window.GAS_URL || LS.get('demo') === true,
+  demo: () => !alamatServer() || LS.get('demo') === true,
   async kirim(body) {
     if (API.demo()) return Demo.kirim(body);
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 45000);
     try {
-      const r = await fetch(window.GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal, redirect: 'follow' });
+      const r = await fetch(alamatServer(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal, redirect: 'follow' });
       if (!r.ok) throw new ApiError('Server sedang sibuk (' + r.status + '). Coba lagi sebentar.', 'NET');
       return await r.json();
     } catch (e) {
@@ -97,7 +103,9 @@ const DB = {
   k: () => 'db_' + App.tokoId(),
   muat() {
     const d = LS.get(DB.k());
-    if (d) { DB._raw = d; DB.ver = d.ver || {}; DB._bangun(); DB.siap = true; }
+    if (d) { DB._raw = d; DB.ver = d.ver || {}; DB._bangun(); DB.siap = true; return; }
+    // Belum ada data toko ini di perangkat: kosongkan sisa toko/akun sebelumnya agar tidak terbawa
+    Object.assign(DB, { barang: [], peta: {}, satuan: {}, pelanggan: [], petaP: {}, supplier: [], petaS: {}, stokServer: {}, stok: {}, ver: {}, _raw: {}, siap: false });
   },
   _bangun() {
     const r = DB._raw;
@@ -138,7 +146,8 @@ const DB = {
     let ubah = false;
     if (!kat.sama) { DB._raw.barang = kat.barang; DB._raw.satuan = kat.satuan; DB.ver.kat = kat.ver; ubah = true; }
     if (!kon.sama) { DB._raw.pelanggan = kon.pelanggan; DB._raw.supplier = kon.supplier; DB.ver.kon = kon.ver; ubah = true; }
-    if (!st.sama) { DB.stokServer = st.s || {}; DB.ver.stok = st.ver; ubah = true; }
+    // _raw.stok ikut diganti: _bangun() mengambil stok dari _raw, jadi stok baru dari server tidak tertimpa stok lama
+    if (!st.sama) { DB.stokServer = DB._raw.stok = st.s || {}; DB.ver.stok = st.ver; ubah = true; }
     if (ubah) { DB._bangun(); DB.simpan(); Bus.emit('db'); Bus.emit('stok'); }
     DB.siap = true;
     return ubah;

@@ -126,7 +126,7 @@ const Barang = {
       aksiH: baru ? '' : '<button class="btn sm" data-kartu>' + ic('history') + 'Kartu stok</button>',
       isi: '<form data-f class="stack"><div class="foto-brg"><div class="foto-kotak" data-fk></div><div class="stack" style="gap:6px;min-width:0"><div class="bold small">Foto barang</div>' +
         '<div class="row wrap gap-s">' + UI.tombolFoto('data-fpilih') + '<button type="button" class="btn sm ghost" data-fhapus style="color:var(--danger)">' + ic('trash') + 'Hapus foto</button></div>' +
-        '<div class="hint">Opsional. Foto diperkecil otomatis lalu disimpan di Google Drive toko. Tanpa foto, kasir menampilkan ikon kategori.</div></div></div><div class="fgrid">' +
+        '<div class="hint">Opsional. Foto diperkecil otomatis dan diunggah di belakang layar, jadi Anda tidak perlu menunggu. Tanpa foto, kasir menampilkan ikon kategori.</div></div></div><div class="fgrid">' +
         '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
         '<div class="field"><label>Kode</label><input class="inp" name="kode" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
         '<div class="field"><label>Barcode</label><div class="row gap-s"><input class="inp" name="barcode" value="' + esc(b.barcode || '') + '" placeholder="Scan / ketik"></div></div>' +
@@ -175,10 +175,16 @@ const Barang = {
       const satuan = sat.filter(s => String(s.satuan).trim() && num(s.isi) > 0).map(s => ({ satuan: String(s.satuan).trim(), isi: num(s.isi), harga_ecer: num(s.harga_ecer), harga_tukang: num(s.harga_tukang), harga_proyek: num(s.harga_proyek) }));
       const r = await API.call('barang.simpan', { barang: Object.assign({ id: b.id }, d), satuan });
       if (baru) DB.setStok({ [r.id]: r.stok });
-      const gagalFoto = await this._simpanFoto(r.id, foto, !!b.foto);
+      // Foto diunggah di belakang layar: form langsung tertutup, foto baru langsung tampil dari perangkat ini
+      const adaFoto = !!(foto.baru || (foto.hapus && b.foto)), nama = d.nama || b.nama || 'barang';
+      const unggah = this._simpanFoto(r.id, foto, !!b.foto);
       await DB.sinkron().catch(() => { });
       m.tutup();
-      if (gagalFoto) UI.toast('Barang disimpan, tetapi foto gagal: ' + gagalFoto, 'warn', 6000); else UI.toast('Barang disimpan', 'ok');
+      UI.toast(foto.baru ? 'Barang disimpan · foto sedang diunggah' : 'Barang disimpan', 'ok');
+      if (adaFoto) unggah.then(g => {
+        if (g) { UI.toast('Foto ' + nama + ' gagal diunggah: ' + g + '. Buka barangnya lalu pilih foto lagi.', 'warn', 8000); DB._bangun(); Bus.emit('db'); }
+        else DB.sinkron().catch(() => { });
+      });
     });
     const h = $('[data-hapus]', m.el);
     if (h) h.onclick = async () => {

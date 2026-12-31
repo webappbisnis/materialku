@@ -172,14 +172,11 @@ const Atur = {
       '<div class="r"><span class="muted">Penyimpanan dipakai</span><b>' + F.angka(pakai / 1024, 0) + ' KB</b></div><div class="r"><span class="muted">Versi aplikasi</span><b>' + esc(window.APP_VERSI || '1.0.0') + (API.demo() ? ' · demo' : '') + '</b></div></div>' +
       '<div class="row wrap gap-s"><button class="btn" data-ob>' + ic('refresh') + 'Lihat antrean nota</button><button class="btn" data-sk>' + ic('cloud') + 'Sinkron ulang data</button><button class="btn ghost" data-bc>' + ic('trash') + 'Bersihkan cache laporan</button></div></div>' +
       '<div class="card stack"><div class="card-title">' + ic('zap') + 'Kenapa aplikasi terasa instan?</div><div class="small" style="line-height:1.7">Daftar barang, harga, pelanggan, dan stok disimpan di perangkat ini dan disinkronkan otomatis hanya bila ada perubahan. Nota disimpan dulu di perangkat (dengan nomor yang sudah dipesan dari server) lalu dikirim di belakang layar, sehingga kasir tetap bisa berjalan saat sinyal lemah.<br><br><b>Jangan hapus data browser</b> selagi masih ada nota dalam antrean.</div>' +
-      '<button class="btn" data-pasang style="align-self:flex-start">' + ic('download') + 'Pasang di layar utama</button></div></div>';
+      (Pasang.terpasang() ? '<div class="small muted">' + ic('check', 'sm') + ' Sudah dibuka sebagai aplikasi terpasang.</div>' : '<button class="btn" data-pasang style="align-self:flex-start">' + ic('download') + 'Pasang di layar utama</button>') + '</div></div>';
     $('[data-ob]', el).onclick = () => App.panelOutbox();
     $('[data-sk]', el).onclick = e => UI.sibuk(e.currentTarget, async () => { await DB.sinkron(true); await Outbox.isiPool(); UI.toast('Data perangkat diperbarui', 'ok'); this.perangkat(el); });
     $('[data-bc]', el).onclick = () => { API._mem.clear(); LS.bersihkanCache(); UI.toast('Cache laporan dibersihkan', 'ok'); this.perangkat(el); };
-    $('[data-pasang]', el).onclick = async () => {
-      if (window._promptPasang) { window._promptPasang.prompt(); window._promptPasang = null; return; }
-      UI.toast(/iphone|ipad/i.test(navigator.userAgent) ? 'Di Safari: ketuk tombol Bagikan lalu "Tambah ke Layar Utama".' : 'Buka menu browser (⋮) lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".', 'ok', 6000);
-    };
+    const bp = $('[data-pasang]', el); if (bp) bp.onclick = () => Pasang.mulai();
   }
 };
 window.Atur = Atur;

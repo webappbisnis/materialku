@@ -12,7 +12,7 @@ Hal.dashboard = {
   },
   render(el) {
     const kartu = (ikon, judul, isi, lain) => '<div class="card"><div class="card-title">' + ic(ikon) + judul + (lain || '') + '</div>' + isi + '</div>';
-    el.innerHTML = '<div class="stack" style="gap:14px">' +
+    el.innerHTML = '<div class="stack" style="gap:14px"><div data-pasangb></div>' +
       '<div class="toolbar dash-bar" data-bar><div class="rg-t"><b data-rgj></b><span class="small muted" data-rgt></span></div><div class="seg" data-rg role="group" aria-label="Rentang waktu">' +
       this.RG.map(x => '<button type="button" data-rgp="' + x[0] + '">' + x[1] + '</button>').join('') + '<button type="button" data-rgp="custom">' + ic('calendar') + '<span class="pj">Pilih tanggal</span><span class="pk">Tanggal</span></button></div>' +
       '<div class="dash-cus hide" data-cus><input type="date" class="inp sm" data-d aria-label="Dari tanggal"><span class="muted">–</span><input type="date" class="inp sm" data-s aria-label="Sampai tanggal"><button type="button" class="btn sm primary" data-ok>Terapkan</button></div></div>' +
@@ -43,6 +43,8 @@ Hal.dashboard = {
     };
     [iD, iS].forEach(i => i.onkeydown = e => { if (e.key === 'Enter') $('[data-ok]', el).click(); });
     this.muat(el);
+    const pb = $('[data-pasangb]', el); Pasang.banner(pb);
+    this._offP && this._offP(); this._offP = Bus.on('pasang', () => { if (pb.isConnected) Pasang.banner(pb); });
     this._rz && window.removeEventListener('resize', this._rz);
     this._rz = debounce(() => { if (el.isConnected) this.pasKpi(el); }, 150);
     window.addEventListener('resize', this._rz);
@@ -70,7 +72,7 @@ Hal.dashboard = {
     API.swr('dash.ringkas', r, d => { App.gambarBell(d); if (el.isConnected && this._kunci === kunci) { this._dKunci = kunci; this.gambar(el, d, antre); } })
       .catch(e => { if (this._kunci === kunci) $('[data-kpi]', el).innerHTML = '<div class="card span2">' + UI.kosong(e.message, 'wifioff') + '</div>'; });
   },
-  keluar() { this._off && this._off(); this._rz && window.removeEventListener('resize', this._rz); },
+  keluar() { this._off && this._off(); this._offP && this._offP(); this._offP = null; this._rz && window.removeEventListener('resize', this._rz); },
   /** Total rentang panjang bisa sampai miliaran: huruf angka dikecilkan sampai muat di kartunya (tidak terpotong "…") */
   pasKpi(el) {
     $$('[data-kpi] .val', el).forEach(v => {

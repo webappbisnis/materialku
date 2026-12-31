@@ -215,6 +215,10 @@ svg.ic.sm { width: 14px; height: 14px; vertical-align: -2px; }
 .banner.info { background: var(--info-soft); }
 .banner.success { background: var(--success-soft); }
 .banner .btn { margin-left: auto; }
+.pasang-b { flex-wrap: wrap; }
+.pasang-b > svg { flex: none; }
+.pasang-b > div { flex: 1 1 200px; min-width: 0; }
+.pasang-b .icon-btn { flex: none; }
 
 /* ---------- Bar tab pil ---------- */
 .tabbar { display: flex; align-items: center; gap: 4px; background: var(--card); border-radius: 999px; padding: 6px 12px; border: 1px solid var(--line-2); overflow-x: auto; scrollbar-width: none; }

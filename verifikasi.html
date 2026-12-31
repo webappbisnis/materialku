@@ -51,9 +51,10 @@
       if (!m) return tampil('bad', '?', 'Kode tidak ditemukan', 'Pindai QR pada nota atau kwitansi untuk memeriksa keasliannya.');
       var jenis = m[1], kode = m[2];
       var action = jenis === 'nota' ? 'nota.verify' : 'kwitansi.verify', data = jenis === 'nota' ? { k: kode } : { kode: kode };
-      var tanya = window.GAS_URL
-        ? fetch(window.GAS_URL + '?action=' + action + '&' + (jenis === 'nota' ? 'k=' : 'kode=') + encodeURIComponent(kode)).then(function (r) { return r.json(); })
-        : Promise.resolve({ success: false, message: 'Server belum dihubungkan (mode demo). Verifikasi QR berfungsi setelah backend Apps Script dipasang.' });
+      var server = window.API_URL || window.GAS_URL;
+      var tanya = server
+        ? fetch(server + '?action=' + action + '&' + (jenis === 'nota' ? 'k=' : 'kode=') + encodeURIComponent(kode)).then(function (r) { return r.json(); })
+        : Promise.resolve({ success: false, message: 'Server belum dihubungkan (mode demo). Verifikasi QR berfungsi setelah server dipasang.' });
       tanya.then(function (r) {
         if (!r.success) return tampil('bad', '!', 'Tidak dapat memeriksa', r.message || 'Coba lagi nanti.');
         var d = r.data || {};

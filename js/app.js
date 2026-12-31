@@ -12,6 +12,8 @@ const MENU = {
     ['sa-notif', 'Notifikasi', 'bell'], ['sa-migrasi', 'Migrasi data', 'upload'], ['-'], ['sa-setting', 'Pengaturan', 'settings']
   ]
 };
+// Server Supabase tidak bisa membaca Google Sheets: impor dari spreadsheet (Migrasi data) hanya untuk server Apps Script lama.
+if (String(window.API_URL || '').trim()) MENU.SUPERADMIN = MENU.SUPERADMIN.filter(m => m[0] !== 'sa-migrasi');
 const BNAV = { OWNER: [['dashboard', 'Beranda', 'home'], ['kasir', 'Kasir', 'cart'], ['barang', 'Barang', 'box'], ['hutang', 'Hutang', 'wallet']], SUPERADMIN: [['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-kode', 'Kode', 'tag'], ['sa-user', 'Pengguna', 'users']] };
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
@@ -64,8 +66,8 @@ const App = {
     // Sisa tanda "Coba mode demo" membuat login dikirim ke server demo walau server asli sudah terhubung
     // (pesan "Username atau sandi salah" untuk akun asli). Di layar masuk tanda itu selalu dibuang;
     // tombol "Coba mode demo" memasangnya lagi bila memang ingin mencoba.
-    if (window.GAS_URL && LS.get('demo')) LS.del('demo');
-    const demo = !window.GAS_URL;
+    if (alamatServer() && LS.get('demo')) LS.del('demo');
+    const demo = !alamatServer();
     $('#app').innerHTML = '<div class="login"><div class="login-card stack">' +
       '<div class="brand"><div class="logo">' + ic('brick') + '</div><div>MaterialKu</div></div>' +
       '<p class="sub">Kelola toko bangunan dari satu layar</p>' +
@@ -430,9 +432,10 @@ const App = {
       isi: '<div class="row" style="gap:14px;margin-bottom:14px"><div class="avatar" style="width:52px;height:52px;font-size:18px">' + esc(F.inisial(me.nama)) + '</div><div><div class="bold">' + esc(me.nama) + '</div><div class="muted small">@' + esc(me.username) + ' · ' + (me.peran === 'OWNER' ? 'Pemilik toko' : 'Super admin') + '</div>' +
         (me.email ? '<div class="muted small">' + ic('shield', 'sm') + ' ' + esc(me.email) + ' · bisa masuk dengan Google</div>' : '') +
         (me.peran === 'OWNER' ? '<div class="small">' + esc(t.nama || '') + ' ' + UI.badgeStatus(t.status) + (t.selamanya ? ' <span class="badge violet">Selamanya</span>' : '') + '</div>' : '') + '</div></div>' +
-        '<div class="stack" style="gap:8px"><button class="btn block' + (me.sandi === false ? ' hide' : '') + '" data-gs>' + ic('key') + 'Ganti sandi</button><button class="btn block" data-ks>' + ic('shield') + 'Keluar dari semua perangkat</button><button class="btn block danger" data-k>' + ic('logout') + 'Keluar</button></div>'
+        '<div class="stack" style="gap:8px">' + (Pasang.bisa() ? '<button class="btn block" data-pasang>' + ic('download') + 'Pasang aplikasi di perangkat ini</button>' : '') + '<button class="btn block' + (me.sandi === false ? ' hide' : '') + '" data-gs>' + ic('key') + 'Ganti sandi</button><button class="btn block" data-ks>' + ic('shield') + 'Keluar dari semua perangkat</button><button class="btn block danger" data-k>' + ic('logout') + 'Keluar</button></div>'
     });
     $('[data-gs]', m.el).onclick = () => { m.tutup(); App.gantiSandi(false); };
+    const bp = $('[data-pasang]', m.el); if (bp) bp.onclick = () => { m.tutup(); Pasang.mulai(); };
     $('[data-k]', m.el).onclick = () => { m.tutup(); App.keluar(); };
     $('[data-ks]', m.el).onclick = async () => {
       if (!(await UI.konfirmasi('Semua sesi di perangkat lain akan berakhir (termasuk perangkat ini).'))) return;
@@ -521,7 +524,7 @@ const App = {
 
   /* ---------- Router ---------- */
   // Halaman tagihan bulanan lama tidak dipakai lagi (jual putus), jadi tidak bisa dibuka walau lewat alamat
-  izin: n => !!Hal[n] && !['langganan', 'sa-tagihan'].includes(n) && (n.startsWith('sa-') ? App.peran() === 'SUPERADMIN' : App.peran() === 'OWNER'),
+  izin: n => !!Hal[n] && !['langganan', 'sa-tagihan'].includes(n) && (n !== 'sa-migrasi' || MENU.SUPERADMIN.some(m => m[0] === n)) && (n.startsWith('sa-') ? App.peran() === 'SUPERADMIN' : App.peran() === 'OWNER'),
   pergi(n, q) {
     const h = '#/' + n + (q && Object.keys(q).length ? '?' + new URLSearchParams(q) : '');
     if (location.hash === h) App.rute(); else location.hash = h;
@@ -571,4 +574,54 @@ document.addEventListener('visibilitychange', () => {
   Outbox.kirimSemua();
 });
 Bus.on('nota-terkirim', () => App.gambarSync());
+
+/* ============================================================
+   PASANG APLIKASI (PWA): ikon di layar HP/laptop, terbuka layar penuh tanpa bilah browser
+   Android/Chrome/Edge: jendela pasang bawaan (beforeinstallprompt, ditangkap di index.html).
+   iPhone/iPad: tidak ada jendela otomatis, jadi tampilkan langkah lewat tombol Bagikan.
+   ============================================================ */
+const Pasang = {
+  terpasang: () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: window-controls-overlay)').matches,
+  ios: () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+  /** Ada cara memasang di perangkat ini? (jendela bawaan, iPhone, atau Android lewat menu browser) */
+  bisa: () => !Pasang.terpasang() && !API.demo() && (!!window._promptPasang || Pasang.ios() || /Android/i.test(navigator.userAgent)),
+  async mulai() {
+    const p = window._promptPasang;
+    if (p) {
+      window._promptPasang = null;
+      try { p.prompt(); const r = await p.userChoice; if (r && r.outcome === 'accepted') Pasang.selesai(); } catch (e) { Pasang.panduan(); }
+      return;
+    }
+    Pasang.panduan();
+  },
+  panduan() {
+    const ios = Pasang.ios(), bawaan = App.dalamApp();
+    const langkah = bawaan
+      ? ['Anda sedang membuka MaterialKu dari dalam WhatsApp/Instagram. Ketuk <b>⋮</b> atau <b>…</b> lalu pilih <b>' + (ios ? 'Buka di Safari' : 'Buka di Chrome') + '</b>.', 'Setelah terbuka di ' + (ios ? 'Safari' : 'Chrome') + ', ketuk lagi tombol <b>Pasang</b>.']
+      : ios
+        ? ['Buka alamat ini di <b>Safari</b>.', 'Ketuk tombol <b>Bagikan</b> ' + ic('share', 'sm') + ' (kotak dengan panah ke atas) di bawah atau atas layar.', 'Gulir lalu pilih <b>Tambah ke Layar Utama</b>, kemudian ketuk <b>Tambah</b>.']
+        : ['Ketuk menu <b>⋮</b> di kanan atas Chrome.', 'Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.', 'Ketuk <b>Instal</b>. Ikon MaterialKu muncul di layar HP.'];
+    const m = UI.modal({
+      judul: 'Pasang MaterialKu di ' + (ios ? 'iPhone' : 'HP'), ukuran: 'sm',
+      isi: '<ol class="sambut-l">' + langkah.map(x => '<li>' + x + '</li>').join('') + '</ol>' +
+        '<div class="small muted mt">Setelah terpasang, buka MaterialKu dari ikonnya. Tampil layar penuh seperti aplikasi biasa, tanpa Play Store atau App Store.</div>',
+      kaki: '<button class="btn primary" data-ok>Mengerti</button>'
+    });
+    $('[data-ok]', m.el).onclick = () => m.tutup();
+  },
+  selesai() { LS.set('pasang_tutup', Date.now()); Bus.emit('pasang'); },
+  /** Banner di Beranda. Disembunyikan 30 hari setelah ditutup. */
+  banner(el) {
+    if (!el) return;
+    const tutup = LS.get('pasang_tutup');
+    if (!Pasang.bisa() || (tutup && Date.now() - tutup < 30 * 864e5)) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="banner info pasang-b">' + ic('phone') + '<div><b>Pasang MaterialKu di layar ' + (Pasang.ios() ? 'iPhone' : 'HP') + '</b><div class="small">Sekali ketuk dari ikon, terbuka layar penuh seperti aplikasi. Gratis, tanpa Play Store.</div></div>' +
+      '<button class="btn sm primary" data-pasang>' + ic('download') + 'Pasang</button><button class="icon-btn" data-nanti title="Nanti saja" aria-label="Nanti saja">' + ic('x') + '</button></div>';
+    $('[data-pasang]', el).onclick = () => Pasang.mulai();
+    $('[data-nanti]', el).onclick = () => { LS.set('pasang_tutup', Date.now()); el.innerHTML = ''; };
+  }
+};
+window.addEventListener('mk-pasang', () => Bus.emit('pasang'));
+window.addEventListener('appinstalled', () => { window._promptPasang = null; Pasang.selesai(); UI.toast('MaterialKu terpasang. Buka dari ikonnya di layar utama.', 'ok', 5000); });
+window.Pasang = Pasang;
 window.App = App; window.Hal = Hal;

@@ -15,10 +15,8 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://script.google.com">
-  <link rel="preconnect" href="https://script.googleusercontent.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/app.css?v=1.2.5">
+  <link rel="stylesheet" href="css/app.css?v=2.0.0">
   <script>
     // Tema dipasang sebelum halaman digambar agar tidak berkedip
     (function () {
@@ -26,7 +24,7 @@
       document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     })();
     // Tombol "Pasang aplikasi" di Pengaturan memakai event ini
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._promptPasang = e; });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window._promptPasang = e; window.dispatchEvent(new Event('mk-pasang')); });
   </script>
 </head>
 <body>
@@ -35,26 +33,26 @@
   </div>
   <noscript><p style="padding:24px;font-family:sans-serif">MaterialKu membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
 
-  <script src="js/config.js?v=1.2.5"></script>
-  <script defer src="js/core.js?v=1.2.5"></script>
-  <script defer src="js/api.js?v=1.2.5"></script>
-  <script defer src="js/struk.js?v=1.2.5"></script>
-  <script defer src="js/demo-foto.js?v=1.2.5"></script>
-  <script defer src="js/demo.js?v=1.2.5"></script>
-  <script defer src="js/app.js?v=1.2.5"></script>
-  <script defer src="js/export.js?v=1.2.5"></script>
-  <script defer src="js/pages/dashboard.js?v=1.2.5"></script>
-  <script defer src="js/pages/kasir.js?v=1.2.5"></script>
-  <script defer src="js/pages/penjualan.js?v=1.2.5"></script>
-  <script defer src="js/pages/barang.js?v=1.2.5"></script>
-  <script defer src="js/pages/pembelian.js?v=1.2.5"></script>
-  <script defer src="js/pages/hutang.js?v=1.2.5"></script>
-  <script defer src="js/pages/kontak.js?v=1.2.5"></script>
-  <script defer src="js/pages/keuangan.js?v=1.2.5"></script>
-  <script defer src="js/pages/laporan.js?v=1.2.5"></script>
-  <script defer src="js/pages/langganan.js?v=1.2.5"></script>
-  <script defer src="js/pages/pengaturan.js?v=1.2.5"></script>
-  <script defer src="js/pages/sa.js?v=1.2.5"></script>
+  <script src="js/config.js?v=2.0.0"></script>
+  <script defer src="js/core.js?v=2.0.0"></script>
+  <script defer src="js/api.js?v=2.0.0"></script>
+  <script defer src="js/struk.js?v=2.0.0"></script>
+  <script defer src="js/demo-foto.js?v=2.0.0"></script>
+  <script defer src="js/demo.js?v=2.0.0"></script>
+  <script defer src="js/app.js?v=2.0.0"></script>
+  <script defer src="js/export.js?v=2.0.0"></script>
+  <script defer src="js/pages/dashboard.js?v=2.0.0"></script>
+  <script defer src="js/pages/kasir.js?v=2.0.0"></script>
+  <script defer src="js/pages/penjualan.js?v=2.0.0"></script>
+  <script defer src="js/pages/barang.js?v=2.0.0"></script>
+  <script defer src="js/pages/pembelian.js?v=2.0.0"></script>
+  <script defer src="js/pages/hutang.js?v=2.0.0"></script>
+  <script defer src="js/pages/kontak.js?v=2.0.0"></script>
+  <script defer src="js/pages/keuangan.js?v=2.0.0"></script>
+  <script defer src="js/pages/laporan.js?v=2.0.0"></script>
+  <script defer src="js/pages/langganan.js?v=2.0.0"></script>
+  <script defer src="js/pages/pengaturan.js?v=2.0.0"></script>
+  <script defer src="js/pages/sa.js?v=2.0.0"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       App.mulai();

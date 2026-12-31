@@ -89,7 +89,7 @@ Hal['sa-toko'] = {
       const d = Object.fromEntries(new FormData(f));
       const data = { id_toko: t.id_toko, nama: d.nama, kode: d.kode, pemilik: d.pemilik, no_hp: d.no_hp, email: d.email, alamat: d.alamat, catatan: d.catatan };
       if (baru && d.o_username) data.owner = { username: d.o_username.trim().toLowerCase(), nama: d.o_nama || d.pemilik, no_hp: d.no_hp, kirimWa: !!f.o_wa.checked };
-      if (baru) UI.toast('Membuat spreadsheet toko… (±10 detik)', '', 6000);
+      if (baru && !String(window.API_URL || '').trim()) UI.toast('Membuat spreadsheet toko… (±10 detik)', '', 6000);
       const r = await API.call('sa.toko.simpan', data);
       m.tutup(); UI.toast(baru ? 'Toko ' + r.toko.nama + ' dibuat' : 'Tersimpan', 'ok');
       API.lupakan('sa.'); selesai && selesai(true);
@@ -151,7 +151,7 @@ Hal['sa-kode'] = {
     muat(); muatLynk();
   },
   urlWebhook(kunci) {
-    const g = window.GAS_URL || 'https://script.google.com/macros/s/ID-DEPLOY-ANDA/exec';
+    const g = alamatServer() || 'https://KODE-PROYEK.supabase.co/functions/v1/api';
     return g + (g.includes('?') ? '&' : '?') + 'aksi=lynk&k=' + kunci;
   },
   /** Teks statis untuk kolom pesan setelah pembelian di produk Lynk (kodenya dikirim terpisah oleh sistem) */
@@ -176,6 +176,11 @@ Hal['sa-kode'] = {
     if (!r.produk) peringatan.push('Saringan <b>lynk produk</b> kosong: semua pesanan di akun Lynk ini mendapat akses MaterialKu. Isi (mis. MaterialKu) bila akun Lynk menjual produk lain.');
     if (!r.wa_admin) peringatan.push('<b>wa admin</b> belum diisi di Pengaturan, jadi pesan Lynk belum memuat nomor Anda untuk pembeli yang checkout tanpa Gmail.');
     if (!r.app_url) peringatan.push('Alamat aplikasi (<b>app url</b>) belum diisi di Pengaturan, jadi tautan aktivasi di pesan belum lengkap.');
+    if (r.kurir !== undefined) {   // server Supabase: email dikirim kurir Apps Script (KurirEmail.gs)
+      const menit = r.kurir ? (Date.now() - new Date(String(r.kurir).replace(' ', 'T') + '+07:00').getTime()) / 60000 : Infinity;
+      if (!(menit < 10)) peringatan.push(r.kurir ? 'Kurir email terakhir aktif <b>' + F.tglJam(r.kurir) + '</b>. Email ke pembeli tertahan sampai kurir jalan lagi: buka proyek Apps Script <b>MaterialKu Kurir Email</b> lalu jalankan <b>pasangKurir</b>.'
+        : 'Kurir email <b>belum dipasang</b>, jadi email ke pembeli belum terkirim. Pasang <b>KurirEmail.gs</b> sesuai panduan (sekitar 3 menit).');
+    }
     if (r.email_sisa != null && r.email_sisa < 10) peringatan.push('Kuota email hari ini tinggal <b>' + F.angka(r.email_sisa) + '</b>. Pemberitahuan email bisa tertunda, tetapi pembeli tetap bisa aktivasi lewat Google dengan email pembelian.');
     box.innerHTML = '<div class="card"><div class="card-title">' + ic('zap') + 'Akses otomatis dari Lynk' + (st ? '<span class="badge ' + st[0] + '">' + (t.hasil === 'GAGAL' ? 'Perlu dicek' : 'Tersambung') + '</span>' : '<span class="badge">Belum tersambung</span>') + '</div>' +
       '<p class="small muted" style="margin:0 0 10px">Setiap pesanan yang <b>sudah dibayar</b> di Lynk langsung dicatat atas email pembeli. Email checkout = akses: pembeli cukup ketuk <b>Lanjutkan dengan Google</b> memakai email itu. Semua pesan ke pembeli dikirim Lynk (invoice + Custom Message); Anda tidak perlu mengirim apa pun.</p>' +

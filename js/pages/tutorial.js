@@ -71,9 +71,10 @@ const Tutorial = {
     const m = UI.modal({
       judul: '', ukuran: 'lg',
       isi: '<div class="tut-layar"></div><p class="small muted tut-ringkas"></p>',
-      kaki: daftar.length > 1 ? '<button class="btn ghost" data-sb>' + ic('left') + 'Sebelumnya</button><span class="grow tiny muted center nowrap" style="align-self:center" data-pos></span><button class="btn primary" data-br>Berikutnya' + ic('right') + '</button>' : undefined,
+      kaki: daftar.length > 1 ? '<button class="btn ghost" data-sb>' + ic('left') + 'Sebelumnya</button><span class="tut-pos tiny muted" data-pos></span><button class="btn primary" data-br>Berikutnya' + ic('right') + '</button>' : undefined,
       onTutup: o.onTutup
     });
+    if (m.kaki && daftar.length > 1) m.kaki.classList.add('tut-kaki');
     const tampil = k => {
       i = k; const v = daftar[k];
       $('.dlg-h h2', m.el).textContent = (daftar.length > 1 ? (k + 1) + '. ' : '') + v.judul;

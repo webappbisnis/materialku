@@ -273,7 +273,7 @@ const UI = {
     const gambar = () => {
       el.innerHTML = '<div class="row wrap gap-s"><div class="seg">' + [['hari', 'Hari ini'], ['7', '7 hari'], ['30', '30 hari'], ['bulan', 'Bulan ini'], ['lalu', 'Bulan lalu']]
         .map(([k, l]) => '<button data-p="' + k + '" class="' + (st.p === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
-        '<div class="row gap-s"><input type="date" class="inp sm" data-d value="' + st.dari + '" style="width:150px"><span class="muted">–</span><input type="date" class="inp sm" data-s value="' + st.sampai + '" style="width:150px"></div></div>';
+        '<div class="row gap-s"><input type="date" class="inp sm" data-d aria-label="Dari tanggal" value="' + st.dari + '" style="width:150px"><span class="muted">–</span><input type="date" class="inp sm" data-s aria-label="Sampai tanggal" value="' + st.sampai + '" style="width:150px"></div></div>';
       $$('[data-p]', el).forEach(b => b.onclick = () => { st.p = b.dataset.p; [st.dari, st.sampai] = preset[st.p](); gambar(); o.onUbah(st.dari, st.sampai); });
       $('[data-d]', el).onchange = e => { st.dari = e.target.value; st.p = ''; gambar(); o.onUbah(st.dari, st.sampai); };
       $('[data-s]', el).onchange = e => { st.sampai = e.target.value; st.p = ''; gambar(); o.onUbah(st.dari, st.sampai); };
@@ -306,10 +306,10 @@ const Tabel = {
     const hal = Math.min(st.hal, Math.max(0, Math.ceil(rows.length / per) - 1)); st.hal = hal;
     const tampil = rows.slice(hal * per, hal * per + per);
     if (!rows.length) { el.innerHTML = UI.kosong(o.kosong || 'Belum ada data', o.ikonKosong || 'file'); return; }
-    el.innerHTML = '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + o.kolom.map(c => '<th class="' + (c.r ? 'r ' : '') + (c.cls || '') + '" data-k="' + c.k + '" style="cursor:pointer' + (c.w ? ';width:' + c.w : '') + '">' + esc(c.label) + (st.urut === c.k ? (st.arah > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>' +
+    el.innerHTML = '<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr>' + o.kolom.map(c => '<th class="' + (c.r ? 'r ' : '') + (c.cls || '') + '" data-k="' + c.k + '" style="cursor:pointer' + (c.w ? ';width:' + c.w : '') + '">' + (c.label ? esc(c.label) : '<span class="sr-only">Aksi</span>') + (st.urut === c.k ? (st.arah > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '</tr></thead><tbody>' +
       tampil.map((r, i) => '<tr class="' + (o.klik ? 'click' : '') + '" data-i="' + (hal * per + i) + '">' + o.kolom.map(c => '<td class="' + (c.r ? 'r ' : '') + (c.cls || '') + '">' + (c.f ? c.f(r) : esc(r[c.k])) + '</td>').join('') + '</tr>').join('') +
       '</tbody>' + (o.kaki ? '<tfoot><tr>' + o.kaki + '</tr></tfoot>' : '') + '</table></div>' +
-      (rows.length > per ? '<div class="pager"><span>' + (hal * per + 1) + '–' + Math.min(rows.length, hal * per + per) + ' dari ' + rows.length + '</span><span class="row gap-s"><button class="btn sm" data-pv ' + (hal ? '' : 'disabled') + '>' + ic('left') + '</button><button class="btn sm" data-nx ' + ((hal + 1) * per < rows.length ? '' : 'disabled') + '>' + ic('right') + '</button></span></div>' :
+      (rows.length > per ? '<div class="pager"><span>' + (hal * per + 1) + '–' + Math.min(rows.length, hal * per + per) + ' dari ' + rows.length + '</span><span class="row gap-s"><button class="btn sm" data-pv aria-label="Halaman sebelumnya" ' + (hal ? '' : 'disabled') + '>' + ic('left') + '</button><button class="btn sm" data-nx aria-label="Halaman berikutnya" ' + ((hal + 1) * per < rows.length ? '' : 'disabled') + '>' + ic('right') + '</button></span></div>' :
         '<div class="pager"><span>' + rows.length + ' baris</span></div>');
     $$('th', el).forEach(th => th.onclick = () => { const k = th.dataset.k; if (st.urut === k) st.arah = -st.arah; else { st.urut = k; st.arah = 1; } Tabel.render(el, o); });
     const pv = $('[data-pv]', el), nx = $('[data-nx]', el);
@@ -396,18 +396,38 @@ const Grafik = {
   }
 };
 
+/* ---------- Aksesibilitas: hubungkan <label> di .field dengan kontrolnya (pembaca layar membacakan nama kolom) */
+let _lbN = 0;
+const labelkan = () => $$('.field > label:not([for])').forEach(l => {
+  if (l.querySelector('input,select,textarea')) return;
+  const f = l.parentElement.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea');
+  if (!f || f.getAttribute('aria-label')) return;
+  if (!f.id) f.id = 'mk-f' + (++_lbN);
+  l.htmlFor = f.id;
+});
+new MutationObserver(labelkan).observe(document.documentElement, { childList: true, subtree: true });
+
 /* ---------- Pemuat skrip malas (pustaka berat hanya saat dibutuhkan) ---------- */
 const _skrip = {};
 const muatSkrip = url => _skrip[url] || (_skrip[url] = new Promise((res, rej) => {
   const s = document.createElement('script'); s.src = url; s.async = true; s.onload = res;
+  if (SIDIK[url]) { s.integrity = SIDIK[url]; s.crossOrigin = 'anonymous'; }   // isi pustaka diubah di CDN → browser menolak
   s.onerror = () => { delete _skrip[url]; rej(new Error('Gagal memuat pustaka. Periksa koneksi internet.')); };
   document.head.appendChild(s);
 }));
+/* SheetJS dari CDN resminya (versi di npm/jsDelivr berhenti di 0.18.5 yang punya celah saat membaca berkas buatan orang lain). */
 const PUSTAKA = {
-  xlsx: 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
+  xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
   jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
   autotable: 'https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js',
   qr: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
+};
+/* Sidik integritas (SRI) tiap pustaka. Ganti versi pustaka = hitung ulang sidiknya (sha384 base64). */
+const SIDIK = {
+  [PUSTAKA.xlsx]: 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT',
+  [PUSTAKA.jspdf]: 'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk',
+  [PUSTAKA.autotable]: 'sha384-fCAW/rDWORTbQXSiB7mOg0QtQ5c+r0f544y6XoKjuVva0nMBlCpNUjiFeG5iMdS3',
+  [PUSTAKA.qr]: 'sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'
 };
 
 /* ---------- HMAC untuk QR nota (WebCrypto, sama persis dengan tandaQr_ di server) ---------- */

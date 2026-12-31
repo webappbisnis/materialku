@@ -6,10 +6,14 @@ const Kasir = {
   baru: () => ({ items: [], id_pel: '', nama_pel: 'Umum', tipe: 'ECER', ongkir: 0, pilih: -1, mode: 'qty', buf: '', segar: true, dari_penawaran: '', catatan: '', kirim: null }),
   muat() { if (!Kasir.st) Kasir.st = LS.get(Kasir.kunci()) || Kasir.baru(); return Kasir.st; },
   simpanLokal: debounce(() => LS.set(Kasir.kunci(), Kasir.st), 150),
+  MAKS_QTY: 1000000, MAKS_HARGA: 1000000000,   // sama dengan BATAS di server
+  /** Diskon baris yang berlaku: paling besar qty × harga. Nilai ketikan kasir tetap disimpan (tidak hilang saat qty diketik ulang),
+      tetapi total, tampilan, dan nota selalu memakai nilai ini sehingga tidak pernah minus. */
+  dis: i => Math.min(Math.max(0, Math.round(num(i.diskon))), Math.max(0, Math.round(num(i.qty) * num(i.harga)))),
   hitung() {
     const s = Kasir.st;
-    const sub = s.items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga) - num(i.diskon)), 0);
-    const disk = s.items.reduce((t, i) => t + num(i.diskon), 0);
+    const sub = s.items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga)) - Kasir.dis(i), 0);
+    const disk = s.items.reduce((t, i) => t + Kasir.dis(i), 0);
     return { subtotal: sub, diskonItem: disk, ongkir: num(s.ongkir), total: sub + num(s.ongkir), jml: s.items.filter(i => num(i.qty) > 0).length };
   },
 
@@ -22,7 +26,7 @@ const Kasir = {
       '<div class="cats" data-cats></div>' +
       '<div class="row between"><div class="sec-title">Barang <span class="muted small" data-jml></span></div><span class="tiny muted hide-mobile">Ketik angka di keyboard untuk mengisi qty · Enter = bayar</span></div>' +
       '<div class="prods" data-prods></div></div>' +
-      '<aside class="order" data-order>' +
+      '<aside class="order" data-order aria-label="Nota penjualan">' +
       '<div class="order-head"><div class="grow"><div class="no">Nota <span data-no class="num"></span></div><div class="tiny muted" data-info></div></div>' +
       '<button class="btn sm ghost icon" data-bersih title="Kosongkan nota">' + ic('trash') + '</button><button class="btn sm ghost icon only-mobile" data-tutupm>' + ic('down') + '</button></div>' +
       '<button class="cust" data-cust></button>' +
@@ -137,7 +141,7 @@ const Kasir = {
   nilaiMode() { const s = Kasir.st, it = s.items[s.pilih]; return s.mode === 'ongkir' ? s.ongkir : it ? it[s.mode] : 0; },
   tekan(k) {
     const s = Kasir.st, it = s.items[s.pilih];
-    if (k === '+' || k === '-') { if (!it) return; it.qty = Math.max(0, bulat(num(it.qty) + (k === '+' ? 1 : -1), 3)); s.segar = true; Kasir.gambarNota(true); Kasir.gambarProduk(); return; }
+    if (k === '+' || k === '-') { if (!it) return; it.qty = Math.min(Kasir.MAKS_QTY, Math.max(0, bulat(num(it.qty) + (k === '+' ? 1 : -1), 3))); s.segar = true; Kasir.gambarNota(true); Kasir.gambarProduk(); return; }
     if (s.mode !== 'ongkir' && !it) { UI.toast('Pilih barang di nota dulu', 'warn', 1500); return; }
     let b = s.segar ? '' : String(s.buf || '');
     if (k === 'C') b = ''; else if (k === '⌫') b = s.segar ? String(Kasir.nilaiMode() || '').slice(0, -1) : b.slice(0, -1);
@@ -145,9 +149,9 @@ const Kasir = {
     else { if (b.length > 12) return; b += k; b = b.replace(/^0+(?=\d)/, ''); }
     s.buf = b; s.segar = false;
     const v = num(b);
-    if (s.mode === 'ongkir') s.ongkir = Math.round(v);
-    else if (s.mode === 'qty') it.qty = bulat(v, 3);
-    else if (s.mode === 'harga') { it.harga = Math.round(v); it.manual = true; }
+    if (s.mode === 'ongkir') s.ongkir = Math.round(Math.min(v, Kasir.MAKS_HARGA));
+    else if (s.mode === 'qty') { if (v > Kasir.MAKS_QTY) UI.toast('Jumlah paling banyak ' + F.angka(Kasir.MAKS_QTY) + ' per baris', 'warn', 1800); it.qty = bulat(Math.min(v, Kasir.MAKS_QTY), 3); }
+    else if (s.mode === 'harga') { if (v > Kasir.MAKS_HARGA) UI.toast('Harga paling besar ' + F.rp(Kasir.MAKS_HARGA), 'warn', 1800); it.harga = Math.round(Math.min(v, Kasir.MAKS_HARGA)); it.manual = true; }
     else if (s.mode === 'diskon') it.diskon = Math.min(Math.round(v), Math.round(num(it.qty) * num(it.harga)));
     Kasir.gambarNota(true);
     if (s.mode === 'qty') Kasir.gambarProduk();
@@ -183,11 +187,11 @@ const Kasir = {
     $('[data-cust]', el).innerHTML = '<div class="thumb" style="background:' + warnaDari(s.nama_pel) + '">' + esc(F.inisial(s.nama_pel)) + '</div><div class="grow" style="min-width:0"><div class="ttl ellipsis">' + esc(s.nama_pel) + '</div><div class="meta">Harga ' + ({ ECER: 'ecer', TUKANG: 'tukang', PROYEK: 'proyek' }[s.tipe]) + (pel && pel.saldo > 0 ? ' · piutang ' + F.rp(pel.saldo) : ' · ketuk untuk ganti (F4)') + '</div></div>' + ic('right');
     $('[data-lines]', el).innerHTML = s.items.length ? s.items.map((i, k) => {
       const b = DB.peta[i.id_barang], sats = b ? DB.satuanDari(b) : [{ satuan: i.satuan, isi: i.isi }];
-      const sub = Math.round(num(i.qty) * num(i.harga) - num(i.diskon));
+      const sub = Math.round(num(i.qty) * num(i.harga)) - Kasir.dis(i);
       return '<div class="line' + (k === s.pilih ? ' on' : '') + '" data-i="' + k + '" style="' + (num(i.qty) <= 0 ? 'opacity:.45' : '') + '"><div class="thumb" style="background:' + warnaDari(b ? b.kategori : '') + '">' + gambarBarang(b) + '</div>' +
         '<div style="min-width:0"><div class="nm ellipsis">' + esc(i.nama) + '</div><div class="meta"><b class="num" style="color:var(--ink)">' + F.angka(i.qty) + '</b>' +
-        (sats.length > 1 ? '<select data-sat="' + k + '">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + '</option>').join('') + '</select>' : esc(i.satuan)) +
-        '× <span class="num">' + F.angka(i.harga) + '</span>' + (i.manual ? ' <span class="badge warn" style="padding:0 5px">manual</span>' : '') + (num(i.diskon) ? ' <span style="color:var(--danger)">−' + F.angka(i.diskon) + '</span>' : '') + '</div></div>' +
+        (sats.length > 1 ? '<select data-sat="' + k + '" aria-label="Satuan">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + '</option>').join('') + '</select>' : esc(i.satuan)) +
+        '× <span class="num">' + F.angka(i.harga) + '</span>' + (i.manual ? ' <span class="badge warn" style="padding:0 5px">manual</span>' : '') + (Kasir.dis(i) ? ' <span style="color:var(--danger)">−' + F.angka(Kasir.dis(i)) + '</span>' : '') + '</div></div>' +
         '<div><div class="sub">' + F.rp(sub) + '</div><button class="x" data-del="' + k + '" aria-label="Hapus">' + ic('x') + '</button></div></div>';
     }).join('') : '<div class="empty" style="padding:24px 10px">' + ic('cart') + '<div>Pilih barang di sebelah kiri,<br>atau scan barcode.</div></div>';
     $('[data-sum]', el).innerHTML = '<div class="r"><span class="muted">Subtotal (' + h.jml + ' item)</span><span>' + F.rp(h.subtotal + h.diskonItem) + '</span></div>' +
@@ -251,6 +255,8 @@ const Kasir = {
     const s = Kasir.st;
     Kasir.bersihkanNol();
     if (!s.items.length) return UI.toast('Nota masih kosong', 'warn');
+    const lewat = s.items.find(i => num(i.qty) > Kasir.MAKS_QTY || num(i.harga) > Kasir.MAKS_HARGA);
+    if (lewat) return UI.toast('Jumlah atau harga ' + lewat.nama + ' terlalu besar. Periksa lagi.', 'warn');
     if (!App.bolehTulis()) return App.tandaiHabis('Masa aktif toko habis. Hubungi admin untuk membuka fitur simpan.');
     const set = DB.pengaturan(), pel = s.id_pel ? DB.petaP[s.id_pel] : null;
     const st = { metode: 'TUNAI', pilih: 'TUNAI', diskon: 0, ongkir: num(s.ongkir), diterima: '', dp: '', jt: tambahHari(hariIni(), num(set.tempo_hari) || 30), kirim: !!s.kirim, catatan: s.catatan || '' };
@@ -264,10 +270,10 @@ const Kasir = {
         '<div class="stack"><div class="card flat pad-s" style="background:var(--soft)"><div class="row between"><div><div class="bold small">Pelanggan</div><div class="small">' + esc(s.nama_pel) + (pel ? ' ' + UI.badgeTipe(pel.tipe) : '') + (pel && pel.saldo > 0 ? '<div class="tiny muted">Hutang ' + F.rp(pel.saldo) + (pel.limit_hutang > 0 ? ' · sisa limit ' + F.rp(Math.max(0, pel.limit_hutang - pel.saldo)) : '') + '</div>' : '') + '</div></div><button class="btn sm" data-gpel>Ganti</button></div></div>' +
         '<div class="fgrid"><div class="field"><label>Diskon nota (Rp)</label><input class="inp num" data-disk inputmode="numeric" value=""></div><div class="field"><label>Ongkos kirim (Rp)</label><input class="inp num" data-ongkir inputmode="numeric" value="' + (st.ongkir || '') + '"></div></div>' +
         '<label class="check"><input type="checkbox" data-kirimc ' + (st.kirim ? 'checked' : '') + '> ' + ic('truck') + ' Barang diantar (buat surat jalan)</label><div data-kirimf class="stack ' + (st.kirim ? '' : 'hide') + '"></div>' +
-        '<div class="field"><label>Catatan nota</label><input class="inp" data-cat value="' + esc(st.catatan) + '" placeholder="Opsional"></div></div></div>',
+        '<div class="field"><label>Catatan nota</label><input class="inp" data-cat maxlength="300" value="' + esc(st.catatan) + '" placeholder="Opsional"></div></div></div>',
       kaki: '<button class="btn hide-mobile" data-batal>Batal</button><span class="small" data-err style="color:var(--danger);flex:1"></span><button class="btn" data-simpan>Simpan</button><button class="btn dark lg" data-cetak>' + ic('print') + 'Simpan & cetak</button>'
     });
-    const tot = () => { const h = Kasir.hitung(); return Math.max(0, h.subtotal - num(st.diskon) + num(st.ongkir)); };
+    const tot = () => { const h = Kasir.hitung(); return Math.max(0, h.subtotal - Math.min(num(st.diskon), h.subtotal) + num(st.ongkir)); };
     const hit = () => {
       const T = tot();
       let dibayar = 0, diterima = 0;
@@ -321,7 +327,12 @@ const Kasir = {
         '<div class="field"><label>Sopir / armada</label><div class="row gap-s"><input class="inp" data-kv="sopir" placeholder="Sopir" value="' + esc(kirim.sopir) + '"><input class="inp" data-kv="armada" placeholder="Armada" value="' + esc(kirim.armada) + '"></div></div></div>';
       $$('[data-kv]', m.el).forEach(i => i.oninput = () => kirim[i.dataset.kv] = i.value);
     };
-    $('[data-disk]', m.el).oninput = e => { st.diskon = num(e.target.value.replace(/\D/g, '')); gambarDetail(); };
+    $('[data-disk]', m.el).oninput = e => {
+      const maks = Math.max(0, Kasir.hitung().subtotal), v = num(e.target.value.replace(/\D/g, ''));
+      st.diskon = Math.min(v, maks);
+      if (v > maks) { e.target.value = String(maks); UI.toast('Diskon nota paling besar ' + F.rp(maks), 'warn', 1800); }
+      gambarDetail();
+    };
     $('[data-ongkir]', m.el).oninput = e => { st.ongkir = num(e.target.value.replace(/\D/g, '')); s.ongkir = st.ongkir; gambarDetail(); };
     $$('[data-met]', m.el).forEach(b => b.onclick = () => {
       st.pilih = b.dataset.met; st.metode = st.pilih === 'DP' ? 'HUTANG' : st.pilih;
@@ -343,7 +354,7 @@ const Kasir = {
         const metode = st.metode === 'TUNAI' && h.sisa > 0 && h.dibayar === 0 ? 'HUTANG' : st.metode;
         const nota = {
           id, tanggal: hariIni(), waktu: sekarangStr(), id_pelanggan: s.id_pel, nama_pelanggan: s.nama_pel, tipe_harga: s.tipe,
-          items: s.items.map(i => ({ id_barang: i.id_barang, nama: i.nama, satuan: i.satuan, isi: num(i.isi) || 1, qty: num(i.qty), harga: num(i.harga), diskon: num(i.diskon) })),
+          items: s.items.map(i => ({ id_barang: i.id_barang, nama: i.nama, satuan: i.satuan, isi: num(i.isi) || 1, qty: num(i.qty), harga: num(i.harga), diskon: Kasir.dis(i) })),
           diskon: num(st.diskon), ongkir: num(st.ongkir), dibayar: h.dibayar, diterima: h.diterima, metode, jatuh_tempo: h.sisa > 0 ? st.jt : '', catatan: st.catatan,
           kirim: st.kirim ? Object.assign({}, kirim) : null, dari_penawaran: s.dari_penawaran || '', perangkat: Kasir.perangkat(), total_tampil: h.T
         };
@@ -360,7 +371,7 @@ const Kasir = {
     $('[data-cetak]', m.el).onclick = () => simpan(true);
     m.el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.matches('textarea') && !$('[data-cetak]', m.el).disabled) { e.preventDefault(); simpan(true); } });
   },
-  subtotalDari: items => items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga) - num(i.diskon)), 0),
+  subtotalDari: items => items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga)) - Kasir.dis(i), 0),
   perangkat() { let d = LS.get('perangkat'); if (!d) { d = 'D' + Math.random().toString(36).slice(2, 8).toUpperCase(); LS.set('perangkat', d); } return d; },
 
   /* ---------- Bon ditahan ---------- */
@@ -399,7 +410,7 @@ const Kasir = {
     if (hari === null) return;
     const h = Kasir.hitung();
     try {
-      const pw = await API.call('penawaran.simpan', { penawaran: { id_pelanggan: s.id_pel, nama_pelanggan: s.nama_pel, tipe_harga: s.tipe, items: s.items.map(i => ({ id_barang: i.id_barang, nama: i.nama, satuan: i.satuan, isi: i.isi, qty: i.qty, harga: i.harga, diskon: i.diskon })), diskon: 0, ongkir: s.ongkir, subtotal: h.subtotal, total: h.total, berlaku_hari: num(hari) || 7 } });
+      const pw = await API.call('penawaran.simpan', { penawaran: { id_pelanggan: s.id_pel, nama_pelanggan: s.nama_pel, tipe_harga: s.tipe, items: s.items.map(i => ({ id_barang: i.id_barang, nama: i.nama, satuan: i.satuan, isi: i.isi, qty: i.qty, harga: i.harga, diskon: Kasir.dis(i) })), diskon: 0, ongkir: s.ongkir, subtotal: h.subtotal, total: h.total, berlaku_hari: num(hari) || 7 } });
       API.lupakan('penawaran.');
       Kasir.reset();
       Struk.pratinjau({ jenis: 'PENAWARAN', data: Struk.dataPenawaran(pw), setelahSimpan: 'Penawaran ' + pw.id + ' tersimpan' });

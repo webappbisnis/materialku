@@ -24,7 +24,7 @@ const Penjualan = {
   riwayat(el) {
     const f = this.f;
     el.innerHTML = '<div class="stack"><div class="toolbar"><div data-rng></div><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="No. nota / pelanggan" value="' + esc(f.q) + '"></div>' +
-      '<select class="inp sm" data-st style="width:auto"><option value="">Semua status</option><option value="LUNAS">Lunas</option><option value="SEBAGIAN">Bayar sebagian</option><option value="HUTANG">Hutang</option><option value="BATAL">Dibatalkan</option></select>' +
+      '<select class="inp sm" data-st aria-label="Filter status" style="width:auto"><option value="">Semua status</option><option value="LUNAS">Lunas</option><option value="SEBAGIAN">Bayar sebagian</option><option value="HUTANG">Hutang</option><option value="BATAL">Dibatalkan</option></select>' +
       '<button class="btn sm" data-xl>' + ic('download') + 'Excel</button></div>' +
       '<div data-antre></div><div class="grid g4" data-ring></div><div data-tbl>' + UI.skel(6) + '</div></div>';
     $('[data-st]', el).value = f.status_bayar;
@@ -71,7 +71,7 @@ const Penjualan = {
       m.body.innerHTML = '<div class="row wrap gap-s" style="margin-bottom:12px">' + (batal ? UI.badgeStatus('BATAL') : UI.badgeStatus(n.status_bayar)) + '<span class="badge">' + esc(String(n.metode).toLowerCase()) + '</span>' + (num(n.kirim) ? '<span class="badge info">' + ic('truck', 'sm') + 'diantar</span>' : '') + '</div>' +
         '<div class="grid g2" style="margin-bottom:14px"><div><div class="lbl-s muted">Pelanggan</div><div class="bold">' + esc(n.nama_pelanggan || 'Umum') + '</div>' + (d.pelanggan ? '<div class="small muted">' + esc(F.hp(d.pelanggan.no_hp) || '') + '</div>' : '') + '</div>' +
         '<div><div class="lbl-s muted">Waktu</div><div>' + F.tglJam(n.waktu || n.tanggal) + '</div><div class="small muted">Kasir: ' + esc(n.user || '-') + '</div></div></div>' +
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th><th class="r hide-mobile">Laba</th></tr></thead><tbody>' +
+        '<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th><th class="r hide-mobile">Laba</th></tr></thead><tbody>' +
         d.items.map(i => '<tr><td>' + esc(i.nama) + (num(i.diskon) ? '<div class="tiny" style="color:var(--danger)">diskon ' + F.rp(i.diskon) + '</div>' : '') + '</td><td class="r">' + F.angka(i.qty) + ' ' + esc(i.satuan) + '</td><td class="r">' + F.rp(i.harga) + '</td><td class="r">' + F.rp(i.subtotal) + '</td><td class="r hide-mobile muted">' + F.rp(i.laba) + '</td></tr>').join('') + '</tbody></table></div>' +
         '<div class="sum mt"><div class="r"><span class="muted">Subtotal</span><span>' + F.rp(n.subtotal) + '</span></div>' + (num(n.diskon) ? '<div class="r"><span class="muted">Diskon nota</span><span>−' + F.rp(n.diskon) + '</span></div>' : '') + (num(n.ongkir) ? '<div class="r"><span class="muted">Ongkir</span><span>' + F.rp(n.ongkir) + '</span></div>' : '') +
         '<div class="r tot"><span>Total</span><span>' + F.rp(n.total) + '</span></div><div class="r"><span class="muted">Dibayar</span><span>' + F.rp(n.dibayar) + '</span></div>' + (num(n.kembali) > 0 ? '<div class="r"><span class="muted">Uang diterima · kembali</span><span>' + F.rp(num(n.dibayar) + num(n.kembali)) + ' · ' + F.rp(n.kembali) + '</span></div>' : '') + (num(n.sisa) > 0 ? '<div class="r"><span class="muted">Sisa piutang</span><b style="color:var(--danger)">' + F.rp(n.sisa) + '</b></div><div class="r"><span class="muted">Jatuh tempo</span><span>' + F.tgl(n.jatuh_tempo) + '</span></div>' : '') +
@@ -155,7 +155,7 @@ const Penjualan = {
         '<div class="field full"><label>Alamat *</label><textarea class="inp" name="alamat" rows="2" required>' + esc(k.alamat || '') + '</textarea></div>' +
         '<div class="field"><label>Sopir</label><input class="inp" name="sopir" value="' + esc(k.sopir || '') + '"></div><div class="field"><label>Armada / plat</label><input class="inp" name="armada" value="' + esc(k.armada || '') + '"></div>' +
         '<div class="field"><label>Ongkir</label><input class="inp num" name="ongkir" inputmode="numeric" value="' + esc(k.ongkir || '') + '"></div><div class="field"><label>Status</label><select class="inp" name="status">' + ['DIJADWALKAN', 'DIKIRIM', 'SELESAI', 'BATAL'].map(s => '<option ' + (k.status === s ? 'selected' : '') + '>' + s + '</option>').join('') + '</select></div>' +
-        '<div class="field full"><label>Catatan</label><input class="inp" name="catatan" value="' + esc(k.catatan || '') + '"></div></form>',
+        '<div class="field full"><label>Catatan</label><input class="inp" name="catatan" maxlength="300" value="' + esc(k.catatan || '') + '"></div></form>',
       kaki: '<button class="btn primary" data-s>' + ic('check') + 'Simpan</button>'
     });
     $('[data-s]', m.el).onclick = e => UI.sibuk(e.currentTarget, async () => {

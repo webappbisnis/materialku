@@ -538,14 +538,14 @@ const Struk = {
     const badge = o.setelahSimpan ? ' <span class="badge ' + (!stt || stt === 'Lunas' ? 'ok' : 'orange') + '">Tersimpan' + (stt ? ' · ' + stt : '') + '</span>' : '';
     const m = UI.modal({
       judul: esc(o.judul || Struk.NAMA[o.jenis] || 'Cetak') + (o.data && (o.data.NOTA || o.data.NOMOR) ? ' · ' + esc(o.data.NOTA || o.data.NOMOR) : '') + badge, ukuran: 'lg',
-      isi: '<div class="struk-dua"><div class="stack"><div class="row between wrap"><span class="small muted">Pratinjau struk</span><div class="seg sm" data-w><button data-l="58">58 mm</button><button data-l="80">80 mm</button></div></div><div class="paper-wrap" data-p></div></div>' +
+      isi: '<div class="struk-dua"><div class="stack"><div class="row between wrap"><span class="small muted">Pratinjau struk</span><div class="seg sm" data-w><button data-l="58">58 mm</button><button data-l="80">80 mm</button></div></div><div class="paper-wrap" tabindex="0" data-p></div></div>' +
         '<div class="stack aksi-struk">' + (o.setelahSimpan ? '<div class="banner small" style="background:var(--success-soft);color:var(--b-ok)">' + ic('check') + '<div><b>' + esc(o.setelahSimpan) + '</b></div></div>' : '') +
         '<div class="small bold">Aksi struk</div>' +
         '<button class="btn dark lg block" data-cetak autofocus>' + ic('print') + '<span data-lm>' + labelM[metode] + '</span></button>' +
         '<button class="btn block" data-wa>' + ic('wa') + 'Kirim WA</button>' +
         '<button class="btn block" data-png>' + ic('image') + 'Unduh PNG</button>' +
         '<div class="printer-box"><div class="row between"><span class="small muted">Printer</span><span class="small bold" data-pst></span></div>' +
-        '<select class="inp sm mt-s" data-m><option value="dialog">Dialog cetak (USB/LAN)</option><option value="bluetooth">Bluetooth langsung</option><option value="rawbt">Aplikasi RawBT (Android)</option></select>' +
+        '<select class="inp sm mt-s" data-m aria-label="Cara cetak"><option value="dialog">Dialog cetak (USB/LAN)</option><option value="bluetooth">Bluetooth langsung</option><option value="rawbt">Aplikasi RawBT (Android)</option></select>' +
         '<select class="inp sm mt-s hide" data-g title="Hasil cetak di printer thermal"><option value="rapi">Hasil rapi (seperti pratinjau)</option><option value="teks">Teks cepat (printer lama/lambat)</option></select>' +
         '<button class="btn ghost sm mt-s hide" data-ganti>' + ic('refresh') + 'Ganti printer</button></div>' +
         '<span class="grow"></span><button class="btn ' + (o.setelahSimpan ? 'primary' : '') + ' block" data-tutup>' + (o.setelahSimpan ? 'Nota baru →' : 'Tutup') + '</button></div></div>',

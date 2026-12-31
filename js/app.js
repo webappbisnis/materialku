@@ -279,7 +279,7 @@ const App = {
   pasangShell() {
     App._shell = true;
     const p = App.peran();
-    $('#app').innerHTML = '<div class="shell"><aside class="side"><div class="brand"><div class="logo">' + ic('brick') + '</div><span>MaterialKu</span></div>' +
+    $('#app').innerHTML = '<div class="shell"><aside class="side" aria-label="Menu utama"><div class="brand"><div class="logo">' + ic('brick') + '</div><span>MaterialKu</span></div>' +
       '<nav class="stack" style="gap:6px">' + MENU[p].map(m => m[0] === '-' ? '<div class="nav-sep"></div>' : '<button class="nav-item" data-nav="' + m[0] + '" title="' + esc(m[1]) + '">' + ic(m[2]) + '<span>' + esc(m[1]) + '</span><b class="cnt hide" data-cnt="' + m[0] + '"></b></button>').join('') + '</nav>' +
       '<div class="side-foot"><div class="side-box"><button class="sb" data-sb></button><button class="icon-btn" data-keluar title="Keluar" aria-label="Keluar">' + ic('logout') + '</button></div></div></aside>' +
       '<main class="main"><header class="top"><div class="grow" style="min-width:0"><h1 data-judul></h1><div class="sub ellipsis" data-sub></div></div><div class="top-right">' +

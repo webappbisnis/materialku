@@ -17,7 +17,7 @@ const Kontak = {
     const P = jenis === 'pelanggan', f = this.f;
     el.innerHTML = '<div class="stack"><div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari nama, HP, alamat" value="' + esc(f.q) + '"></div>' +
       (P ? '<div class="seg" data-t><button data-v="">Semua</button><button data-v="UMUM">Umum</button><button data-v="TUKANG">Tukang</button><button data-v="PROYEK">Proyek</button></div>' : '') +
-      '<span class="grow"></span><a class="btn sm" href="#/barang?tab=impor">' + ic('upload') + '<span class="hide-mobile">Impor Excel</span></a><button class="btn sm primary" data-baru>' + ic('plus') + (P ? 'Pelanggan baru' : 'Supplier baru') + '</button></div><div data-tbl></div></div>';
+      '<span class="grow"></span><a class="btn sm" href="#/barang?tab=impor" aria-label="Impor Excel">' + ic('upload') + '<span class="hide-mobile">Impor Excel</span></a><button class="btn sm primary" data-baru>' + ic('plus') + (P ? 'Pelanggan baru' : 'Supplier baru') + '</button></div><div data-tbl></div></div>';
     const gambar = () => {
       if (!el.isConnected) return;
       $$('[data-v]', el).forEach(b => b.classList.toggle('on', b.dataset.v === f.tipe));
@@ -47,13 +47,13 @@ const Kontak = {
     const m = UI.modal({
       judul: baru ? (P ? 'Pelanggan baru' : 'Supplier baru') : esc(r.nama), laci: true,
       aksiH: !baru && r.saldo > 0 ? '<button class="btn sm" data-h>' + ic('wallet') + (P ? 'Piutang' : 'Hutang') + '</button>' : '',
-      isi: '<form class="stack" data-f><div class="field"><label>Nama *</label><input class="inp" name="nama" required value="' + esc(r.nama || '') + '"></div>' +
-        (P ? '' : '<div class="field"><label>Nama sales / kontak</label><input class="inp" name="kontak" value="' + esc(r.kontak || '') + '"></div>') +
+      isi: '<form class="stack" data-f><div class="field"><label>Nama *</label><input class="inp" name="nama" maxlength="150" required value="' + esc(r.nama || '') + '"></div>' +
+        (P ? '' : '<div class="field"><label>Nama sales / kontak</label><input class="inp" name="kontak" maxlength="60" value="' + esc(r.kontak || '') + '"></div>') +
         '<div class="field"><label>No. HP / WhatsApp</label><input class="inp" name="no_hp" inputmode="tel" value="' + esc(F.hp(r.no_hp || '')) + '" placeholder="08…"></div>' +
-        '<div class="field"><label>Alamat</label><textarea class="inp" name="alamat" rows="2">' + esc(r.alamat || '') + '</textarea></div>' +
+        '<div class="field"><label>Alamat</label><textarea class="inp" name="alamat" maxlength="300" rows="2">' + esc(r.alamat || '') + '</textarea></div>' +
         (P ? '<div class="field"><label>Tingkat harga</label><div class="seg" data-tipe>' + [['UMUM', 'Ecer'], ['TUKANG', 'Tukang'], ['PROYEK', 'Proyek']].map(([k, l]) => '<button type="button" data-v="' + k + '" class="' + ((r.tipe || 'UMUM') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div><div class="hint">Kasir otomatis memakai harga ini saat pelanggan dipilih.</div></div>' +
           '<div class="field"><label>Limit hutang (Rp)</label><input class="inp num" name="limit_hutang" inputmode="numeric" value="' + esc(r.limit_hutang || '') + '" placeholder="0 = tanpa limit"></div>' : '') +
-        '<div class="field"><label>Catatan</label><input class="inp" name="catatan" value="' + esc(r.catatan || '') + '"></div></form>',
+        '<div class="field"><label>Catatan</label><input class="inp" name="catatan" maxlength="300" value="' + esc(r.catatan || '') + '"></div></form>',
       kaki: (baru ? '' : '<button class="btn ghost danger-text" data-hapus>' + ic('trash') + 'Hapus</button>') + '<span class="grow"></span><button class="btn primary" data-s>' + ic('check') + 'Simpan</button>'
     });
     let tipe = r.tipe || 'UMUM';

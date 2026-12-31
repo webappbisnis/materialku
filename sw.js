@@ -1,14 +1,14 @@
 /* MaterialKu — service worker.
    Shell aplikasi: cache-first (instan, bisa dibuka tanpa sinyal). Server (Supabase / Apps Script): selalu lewat jaringan.
    Foto barang & faktur di Supabase Storage: cache-first (nama berkas selalu baru tiap unggah), paling banyak 600 foto.
-   Pustaka CDN & font: stale-while-revalidate. Naikkan VERSI setiap rilis agar perangkat memuat berkas baru. */
-const VERSI = 'mk-2.1.0', FOTO = 'mk-foto', MAKS_FOTO = 600;
+   Pustaka CDN (jsDelivr, SheetJS) & font: stale-while-revalidate. Naikkan VERSI setiap rilis agar perangkat memuat berkas baru. */
+const VERSI = 'mk-2.2.0', FOTO = 'mk-foto', MAKS_FOTO = 600;
 const SHELL = [
-  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=2.1.0',
-  'js/config.js?v=2.1.0', 'js/core.js?v=2.1.0', 'js/api.js?v=2.1.0', 'js/struk.js?v=2.1.0', 'js/demo-foto.js?v=2.1.0', 'js/demo.js?v=2.1.0', 'js/app.js?v=2.1.0', 'js/export.js?v=2.1.0',
-  'js/pages/dashboard.js?v=2.1.0', 'js/pages/kasir.js?v=2.1.0', 'js/pages/penjualan.js?v=2.1.0', 'js/pages/barang.js?v=2.1.0', 'js/pages/pembelian.js?v=2.1.0',
-  'js/pages/hutang.js?v=2.1.0', 'js/pages/kontak.js?v=2.1.0', 'js/pages/keuangan.js?v=2.1.0', 'js/pages/laporan.js?v=2.1.0', 'js/pages/langganan.js?v=2.1.0',
-  'js/pages/pengaturan.js?v=2.1.0', 'js/pages/sa.js?v=2.1.0',
+  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=2.2.0',
+  'js/config.js?v=2.2.0', 'js/core.js?v=2.2.0', 'js/api.js?v=2.2.0', 'js/struk.js?v=2.2.0', 'js/demo-foto.js?v=2.2.0', 'js/demo.js?v=2.2.0', 'js/app.js?v=2.2.0', 'js/export.js?v=2.2.0',
+  'js/pages/dashboard.js?v=2.2.0', 'js/pages/kasir.js?v=2.2.0', 'js/pages/penjualan.js?v=2.2.0', 'js/pages/barang.js?v=2.2.0', 'js/pages/pembelian.js?v=2.2.0',
+  'js/pages/hutang.js?v=2.2.0', 'js/pages/kontak.js?v=2.2.0', 'js/pages/keuangan.js?v=2.2.0', 'js/pages/laporan.js?v=2.2.0', 'js/pages/langganan.js?v=2.2.0',
+  'js/pages/pengaturan.js?v=2.2.0', 'js/pages/sa.js?v=2.2.0',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'
 ];
 
@@ -51,7 +51,7 @@ self.addEventListener('fetch', e => {
   }
 
   // CDN (jsdelivr, font): stale-while-revalidate
-  if (/cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
+  if (/cdn\.jsdelivr\.net|cdn\.sheetjs\.com|fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
     e.respondWith(caches.open(VERSI + '-cdn').then(async c => {
       const lama = await c.match(req);
       const baru = fetch(req).then(res => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }).catch(() => lama);

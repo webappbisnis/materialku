@@ -119,13 +119,13 @@ const Demo = (() => {
     let subtotal = 0, totalHpp = 0, diskonItem = 0; const detail = [], stok = {};
     items.forEach(i => {
       const b = db.barang.find(x => x.id === i.id_barang); if (!b) throw salah('Barang "' + i.nama + '" tidak ditemukan.');
-      const isi = num(i.isi) || 1, qty = bulat(i.qty, 3), qd = bulat(qty * isi, 4), harga = Math.max(0, Math.round(num(i.harga))), dis = Math.round(num(i.diskon)), sub = Math.round(qty * harga) - dis, hppT = Math.round(b.hpp * qd);
+      const isi = num(i.isi) || 1, qty = bulat(i.qty, 3), qd = bulat(qty * isi, 4), harga = Math.max(0, Math.round(num(i.harga))), dis = Math.min(Math.max(0, Math.round(num(i.diskon))), Math.round(qty * harga)), sub = Math.round(qty * harga) - dis, hppT = Math.round(b.hpp * qd);
       if (db.pengaturan.izinkan_stok_minus === '0' && b.stok < qd) throw salah('Stok ' + b.nama + ' tidak cukup (sisa ' + b.stok + ').');
       subtotal += sub; totalHpp += hppT; diskonItem += dis;
       detail.push({ id_nota: n.id, tanggal: n.tanggal, id_barang: b.id, kode: b.kode, nama: b.nama, satuan: i.satuan || b.satuan, isi, qty, qty_dasar: qd, harga, diskon: dis, subtotal: sub, hpp: b.hpp, hpp_total: hppT, laba: sub - hppT });
       mutasi(b, 'JUAL', 0, qd, n.id, n.waktu, ctx.nama, ''); stok[b.id] = b.stok;
     });
-    const diskon = Math.round(num(n.diskon)), ongkir = Math.round(num(n.ongkir)), total = subtotal - diskon + ongkir;
+    const diskon = Math.min(Math.max(0, Math.round(num(n.diskon))), Math.max(0, subtotal)), ongkir = Math.max(0, Math.round(num(n.ongkir))), total = Math.max(0, subtotal - diskon + ongkir);
     const dibayar = Math.min(Math.max(0, Math.round(num(n.dibayar))), total), sisa = total - dibayar;
     let metode = ['TUNAI', 'TRANSFER', 'QRIS', 'HUTANG'].includes(n.metode) ? n.metode : 'TUNAI';
     if (dibayar === 0 && sisa > 0) metode = 'HUTANG'; if (metode === 'HUTANG' && dibayar > 0) metode = 'TUNAI';

@@ -14,13 +14,13 @@ const Kas = {
   f: { dari: awalBulan(), sampai: hariIni(), p: 'bulan', kat: '' },
   pengeluaran(el) {
     const f = this.f;
-    el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="stack span2"><div class="toolbar"><div data-rng></div><select class="inp sm" data-kat style="width:auto"><option value="">Semua kategori</option>' + this.kategori().map(k => '<option ' + (k === f.kat ? 'selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div>' +
+    el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="stack span2"><div class="toolbar"><div data-rng></div><select class="inp sm" data-kat aria-label="Filter kategori" style="width:auto"><option value="">Semua kategori</option>' + this.kategori().map(k => '<option ' + (k === f.kat ? 'selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></div>' +
       '<div class="grid g2 g-1m" data-ring></div><div data-tbl>' + UI.skel(6) + '</div></div>' +
       '<div class="card stack kas-catat"><div class="card-title">' + ic('cash') + 'Catat pengeluaran</div><form class="stack" data-f>' +
       '<div class="field"><label>Kategori</label><div class="quick" data-kp>' + this.kategori().map((k, i) => '<button type="button" data-k="' + esc(k) + '" class="' + (i === 0 ? 'on' : '') + '">' + esc(k) + '</button>').join('') + '</div></div>' +
       '<div class="field"><label>Jumlah (Rp)</label><input class="inp num" name="jumlah" inputmode="numeric" required style="height:48px;font-size:18px;font-weight:600"></div>' +
-      '<div class="fgrid"><div class="field"><label>Tanggal</label><input class="inp" type="date" name="tanggal" value="' + hariIni() + '"></div><div class="field"><label>Dibayar dari</label><select class="inp" name="metode"><option value="TUNAI">Kas toko (tunai)</option><option value="TRANSFER">Transfer / rekening</option></select></div></div>' +
-      '<div class="field"><label>Keterangan</label><input class="inp" name="catatan" placeholder="mis. token listrik bulan Desember"></div>' +
+      '<div class="fgrid"><div class="field"><label>Tanggal</label><input class="inp" type="date" name="tanggal" max="' + hariIni() + '" value="' + hariIni() + '"></div><div class="field"><label>Dibayar dari</label><select class="inp" name="metode"><option value="TUNAI">Kas toko (tunai)</option><option value="TRANSFER">Transfer / rekening</option></select></div></div>' +
+      '<div class="field"><label>Keterangan</label><input class="inp" name="catatan" maxlength="300" placeholder="mis. token listrik bulan Desember"></div>' +
       '<button class="btn primary block" data-s>' + ic('check') + 'Simpan</button></form></div></div>';
     let rows = [], kat = this.kategori()[0];
     $$('[data-k]', el).forEach(b => b.onclick = () => { kat = b.dataset.k; $$('[data-k]', el).forEach(x => x.classList.toggle('on', x === b)); });
@@ -75,7 +75,7 @@ const Kas = {
           '<div class="r"><span class="muted">Keluar tunai (pengeluaran & bayar supplier)</span><span class="danger-text">−' + F.rp(r.keluar_tunai) + '</span></div><div class="r"><span class="muted">Non-tunai (transfer/QRIS, tidak di laci)</span><span>' + F.rp(r.nontunai) + '</span></div></div>' +
           '<form class="stack mt" data-f><div class="fgrid"><div class="field"><label>Modal awal laci</label><input class="inp num" name="saldo_awal" inputmode="numeric" value="' + r.saldo_awal_saran + '"><div class="hint">Saran: uang fisik saat tutup kasir terakhir.</div></div>' +
           '<div class="field"><label>Uang fisik dihitung</label><input class="inp num" name="uang_fisik" inputmode="numeric" required style="font-weight:600"></div></div>' +
-          '<div class="kembali" data-sel></div><div class="field"><label>Catatan</label><input class="inp" name="catatan" placeholder="mis. selisih karena uang receh"></div><button class="btn primary block" data-s>' + ic('lock') + 'Tutup kasir</button></form>';
+          '<div class="kembali" data-sel></div><div class="field"><label>Catatan</label><input class="inp" name="catatan" maxlength="300" placeholder="mis. selisih karena uang receh"></div><button class="btn primary block" data-s>' + ic('lock') + 'Tutup kasir</button></form>';
         const f = $('[data-f]', box);
         const hit = () => {
           const sis = num(f.saldo_awal.value) + r.tunai_masuk + r.piutang_masuk - r.keluar_tunai, fis = f.uang_fisik.value === '' ? null : num(f.uang_fisik.value);

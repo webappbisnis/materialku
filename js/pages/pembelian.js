@@ -44,7 +44,7 @@ const Beli = {
     const simpanDraf = debounce(() => LS.set(this.kunci(), d), 200);
     el.innerHTML = '<div class="grid g3 g-1m" style="align-items:start"><div class="card span2 stack">' +
       '<div class="fgrid"><div class="field"><label>Supplier</label><div class="row gap-s"><select class="inp" data-sup></select><button class="btn icon" data-supbaru title="Supplier baru">' + ic('plus') + '</button></div></div>' +
-      '<div class="field"><label>Tanggal terima</label><input class="inp" type="date" data-k="tanggal" value="' + esc(d.tanggal) + '"></div>' +
+      '<div class="field"><label>Tanggal terima</label><input class="inp" type="date" data-k="tanggal" max="' + hariIni() + '" value="' + esc(d.tanggal) + '"></div>' +
       '<div class="field"><label>No. faktur / nota supplier</label><input class="inp" data-k="no_faktur" value="' + esc(d.no_faktur) + '" placeholder="opsional"></div>' +
       '<div class="field"><label>Foto faktur</label><div class="row wrap gap-s">' + UI.tombolFoto('data-foto', 'btn', 'Pilih foto') + '<span class="small muted ellipsis" data-fotonm>belum ada</span></div></div></div>' +
       '<div class="field"><label>Tambah barang</label><div class="search">' + ic('search') + '<input class="inp" data-cari placeholder="Ketik nama / kode / scan barcode, lalu Enter" autocomplete="off"></div><div class="list" data-hasil style="max-height:260px;overflow:auto"></div></div>' +
@@ -52,7 +52,7 @@ const Beli = {
       '<div class="card stack" style="position:sticky;top:12px"><div class="card-title">' + ic('receipt') + 'Ringkasan pembelian</div><div data-ring></div><div data-dampak></div>' +
       '<div class="field"><label>Pembayaran</label><div class="seg" data-lunas><button data-v="1">Lunas</button><button data-v="0">Tempo / sebagian</button></div></div>' +
       '<div data-bayar></div>' +
-      '<div class="field"><label>Catatan</label><input class="inp" data-k="catatan" value="' + esc(d.catatan) + '"></div>' +
+      '<div class="field"><label>Catatan</label><input class="inp" data-k="catatan" maxlength="300" value="' + esc(d.catatan) + '"></div>' +
       '<button class="btn primary lg block" data-simpan>' + ic('check') + 'Simpan pembelian</button><button class="btn ghost sm" data-reset>Kosongkan form</button></div></div>' +
       '<div class="card mt" style="padding:0;overflow:hidden"><div class="card-title" style="padding:14px 18px 0">' + ic('clock') + 'Riwayat pembelian terbaru<a class="more" href="#/pembelian?tab=riwayat">Semua</a></div><div data-terbaru>' + UI.skel(2, 40) + '</div></div>';
     const gambarSup = () => {
@@ -60,13 +60,13 @@ const Beli = {
     };
     const total = () => d.items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga)), 0);
     const gambarItems = () => {
-      $('[data-items]', el).innerHTML = d.items.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barang</th><th>Satuan</th><th class="r">Qty</th><th class="r">Harga beli / satuan</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>' +
+      $('[data-items]', el).innerHTML = d.items.length ? '<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th>Barang</th><th>Satuan</th><th class="r">Qty</th><th class="r">Harga beli / satuan</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>' +
         d.items.map((i, k) => {
           const b = DB.peta[i.id_barang], sats = b ? DB.satuanDari(b) : [{ satuan: i.satuan, isi: i.isi }];
           const dasar = num(i.harga) / (num(i.isi) || 1), naik = b && b.harga_beli && dasar > b.harga_beli * 1.001, rugi = b && dasar >= b.harga_ecer;
           return '<tr><td><b>' + esc(i.nama) + '</b><div class="tiny muted">stok ' + F.angka(DB.stok[i.id_barang]) + ' ' + esc(b ? b.satuan : '') + (b && b.harga_beli ? ' · beli terakhir ' + F.rp(b.harga_beli) : '') + '</div>' +
             (rugi ? '<div class="tiny danger-text">Harga beli ≥ harga ecer (' + F.rp(b.harga_ecer) + '). Periksa harga jual.</div>' : naik ? '<div class="tiny" style="color:var(--warning)">Harga naik dari pembelian terakhir</div>' : '') + '</td>' +
-            '<td>' + (sats.length > 1 ? '<select class="inp sm" data-sat="' + k + '" style="width:auto">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + (num(x.isi) !== 1 ? ' (' + F.angka(x.isi) + ')' : '') + '</option>').join('') + '</select>' : esc(i.satuan)) + '</td>' +
+            '<td>' + (sats.length > 1 ? '<select class="inp sm" data-sat="' + k + '" aria-label="Satuan" style="width:auto">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + (num(x.isi) !== 1 ? ' (' + F.angka(x.isi) + ')' : '') + '</option>').join('') + '</select>' : esc(i.satuan)) + '</td>' +
             '<td class="r"><input class="inp sm num" style="width:84px" inputmode="decimal" data-q="' + k + '" value="' + esc(i.qty) + '"></td>' +
             '<td class="r"><input class="inp sm num" style="width:120px" inputmode="numeric" data-h="' + k + '" value="' + esc(i.harga) + '"></td>' +
             '<td class="r" data-sub="' + k + '">' + F.rp(num(i.qty) * num(i.harga)) + '</td><td><button class="btn sm ghost" data-del="' + k + '">' + ic('x') + '</button></td></tr>';
@@ -160,7 +160,7 @@ const Beli = {
     API.swr('pembelian.list', { dari: tambahHari(hariIni(), -29), sampai: hariIni() }, r => {
       const box = $('[data-terbaru]', el); if (!box) return;
       const rows = unpack(r).slice().sort((a, b) => String(b.tanggal + b.id).localeCompare(String(a.tanggal + a.id))).slice(0, 5);
-      box.innerHTML = rows.length ? '<div class="tbl-wrap" style="border:0;border-radius:0"><table class="tbl"><thead><tr><th>No.</th><th>Tanggal</th><th>Supplier</th><th class="r">Total</th><th class="r hide-mobile">Sisa</th><th>Status</th></tr></thead><tbody>' +
+      box.innerHTML = rows.length ? '<div class="tbl-wrap" tabindex="0" style="border:0;border-radius:0"><table class="tbl"><thead><tr><th>No.</th><th>Tanggal</th><th>Supplier</th><th class="r">Total</th><th class="r hide-mobile">Sisa</th><th>Status</th></tr></thead><tbody>' +
         rows.map(x => '<tr class="click" data-pb="' + esc(x.id) + '"><td><b>' + esc(x.id) + '</b></td><td>' + F.tgl(x.tanggal) + '</td><td>' + esc(x.nama_supplier || '-') + '</td><td class="r">' + F.rp(x.total) + '</td><td class="r hide-mobile">' + F.rp(x.sisa) + '</td><td>' + UI.badgeStatus(x.status === 'BATAL' ? 'BATAL' : x.status_bayar) + '</td></tr>').join('') + '</tbody></table></div>' :
         '<div class="small muted" style="padding:12px 18px 16px">Belum ada pembelian 30 hari terakhir.</div>';
       $$('[data-pb]', box).forEach(tr => tr.onclick = () => this.detail && this.detail(tr.dataset.pb));
@@ -194,7 +194,7 @@ const Beli = {
       const d = await API.call('pembelian.detail', { id }), p = d.pembelian, batal = p.status === 'BATAL';
       m.body.innerHTML = '<div class="row wrap gap-s" style="margin-bottom:12px">' + (batal ? UI.badgeStatus('BATAL') : UI.badgeStatus(p.status_bayar)) + '<span class="badge">' + esc(String(p.metode).toLowerCase()) + '</span></div>' +
         '<div class="grid g2" style="margin-bottom:12px"><div><div class="lbl-s muted">Supplier</div><b>' + esc(p.nama_supplier) + '</b><div class="small muted">Faktur: ' + esc(p.no_faktur || '-') + '</div></div><div><div class="lbl-s muted">Tanggal</div>' + F.tgl(p.tanggal) + '<div class="small muted">Dicatat ' + esc(p.user || '') + '</div></div></div>' +
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th></tr></thead><tbody>' + d.items.map(i => '<tr><td>' + esc(i.nama) + '</td><td class="r">' + F.angka(i.qty) + ' ' + esc(i.satuan) + '</td><td class="r">' + F.rp(i.harga) + '</td><td class="r">' + F.rp(i.subtotal) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th>Barang</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th></tr></thead><tbody>' + d.items.map(i => '<tr><td>' + esc(i.nama) + '</td><td class="r">' + F.angka(i.qty) + ' ' + esc(i.satuan) + '</td><td class="r">' + F.rp(i.harga) + '</td><td class="r">' + F.rp(i.subtotal) + '</td></tr>').join('') + '</tbody></table></div>' +
         '<div class="sum mt"><div class="r tot"><span>Total</span><span>' + F.rp(p.total) + '</span></div><div class="r"><span class="muted">Dibayar</span><span>' + F.rp(p.dibayar) + '</span></div>' + (num(p.sisa) > 0 ? '<div class="r"><span class="muted">Sisa hutang</span><b class="danger-text">' + F.rp(p.sisa) + '</b></div><div class="r"><span class="muted">Jatuh tempo</span><span>' + F.tgl(p.jatuh_tempo) + '</span></div>' : '') + '</div>' +
         (p.foto ? '<a class="btn sm mt" target="_blank" rel="noopener" href="' + esc(p.foto) + '">' + ic('image') + 'Lihat foto faktur</a>' : '') +
         (p.catatan ? '<div class="small mt"><span class="muted">Catatan:</span> ' + esc(p.catatan) + '</div>' : '') +

@@ -82,8 +82,8 @@ const Barang = {
   daftar(el) {
     const f = this.f;
     el.innerHTML = '<div class="stack"><div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari nama, kode, merek" value="' + esc(f.q) + '"></div>' +
-      '<select class="inp sm" data-kat style="width:auto"></select><div class="seg" data-fl><button data-v="">Semua</button><button data-v="tipis">Menipis</button><button data-v="habis">Habis</button></div>' +
-      '<button class="btn sm" data-xl>' + ic('download') + '<span class="hide-mobile">Excel</span></button><button class="btn sm primary" data-baru>' + ic('plus') + 'Barang baru</button></div>' +
+      '<select class="inp sm" data-kat aria-label="Filter kategori" style="width:auto"></select><div class="seg" data-fl><button data-v="">Semua</button><button data-v="tipis">Menipis</button><button data-v="habis">Habis</button></div>' +
+      '<button class="btn sm" data-xl aria-label="Unduh Excel">' + ic('download') + '<span class="hide-mobile">Excel</span></button><button class="btn sm primary" data-baru>' + ic('plus') + 'Barang baru</button></div>' +
       '<div class="grid g4" data-ring></div><div data-tbl>' + UI.skel(8) + '</div></div>';
     const gambar = () => {
       if (!el.isConnected) return;
@@ -127,11 +127,11 @@ const Barang = {
       isi: '<form data-f class="stack"><div class="foto-brg"><div class="foto-kotak" data-fk></div><div class="stack" style="gap:6px;min-width:0"><div class="bold small">Foto barang</div>' +
         '<div class="row wrap gap-s">' + UI.tombolFoto('data-fpilih') + '<button type="button" class="btn sm ghost" data-fhapus style="color:var(--danger)">' + ic('trash') + 'Hapus foto</button></div>' +
         '<div class="hint">Opsional. Foto diperkecil otomatis dan diunggah di belakang layar, jadi Anda tidak perlu menunggu. Tanpa foto, kasir menampilkan ikon kategori.</div></div></div><div class="fgrid">' +
-        '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
-        '<div class="field"><label>Kode</label><input class="inp" name="kode" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
-        '<div class="field"><label>Barcode</label><div class="row gap-s"><input class="inp" name="barcode" value="' + esc(b.barcode || '') + '" placeholder="Scan / ketik"></div></div>' +
+        '<div class="field full"><label>Nama barang *</label><input class="inp" name="nama" maxlength="150" required value="' + esc(b.nama || '') + '" placeholder="mis. Semen Tiga Roda 50kg"></div>' +
+        '<div class="field"><label>Kode</label><input class="inp" name="kode" maxlength="40" value="' + esc(b.kode || '') + '" placeholder="Otomatis bila kosong"></div>' +
+        '<div class="field"><label>Barcode</label><div class="row gap-s"><input class="inp" name="barcode" maxlength="60" value="' + esc(b.barcode || '') + '" placeholder="Scan / ketik"></div></div>' +
         '<div class="field"><label>Kategori</label><select class="inp" name="kategori" data-pil="kategori">' + this.opsiPilihan('kategori', daftarKat, b.kategori, '— Tanpa kategori —') + '</select></div>' +
-        '<div class="field"><label>Merek</label><input class="inp" name="merek" value="' + esc(b.merek || '') + '"></div>' +
+        '<div class="field"><label>Merek</label><input class="inp" name="merek" maxlength="60" value="' + esc(b.merek || '') + '"></div>' +
         '<div class="field"><label>Satuan dasar *</label><select class="inp" name="satuan" data-pil="satuan" required>' + this.opsiPilihan('satuan', daftarSat, b.satuan, '— Pilih satuan —') + '</select><div class="hint">Stok & HPP dihitung dalam satuan ini.</div></div>' +
         '<div class="field"><label>Lokasi rak</label><select class="inp" name="rak" data-pil="rak">' + this.opsiPilihan('rak', daftarRak, b.rak, '— Tanpa rak —') + '</select></div>' +
         (baru ? '<div class="field"><label>Stok awal</label><input class="inp num" name="stok" inputmode="decimal" placeholder="0"></div>' : '<div class="field"><label>Stok saat ini</label><input class="inp num" readonly value="' + F.angka(DB.stok[b.id]) + ' ' + esc(b.satuan) + '"><div class="hint">Ubah stok lewat Pembelian, Opname, atau Penyesuaian.</div></div>') +
@@ -154,7 +154,7 @@ const Barang = {
     this.pasangPilihan('kategori', f.kategori, m.el, daftarKat);
     this.pasangPilihan('rak', f.rak, m.el, daftarRak);
     const gambarSat = () => {
-      $('[data-sat]', m.el).innerHTML = sat.length ? sat.map((s, i) => '<div class="row wrap gap-s" style="margin-bottom:8px"><select class="inp sm" style="width:120px" data-pil="satuan" data-si="' + i + '" data-k="satuan">' + this.opsiPilihan('satuan', daftarSat, s.satuan, '— satuan —') + '</select>' +
+      $('[data-sat]', m.el).innerHTML = sat.length ? sat.map((s, i) => '<div class="row wrap gap-s" style="margin-bottom:8px"><select class="inp sm" aria-label="Satuan" style="width:120px" data-pil="satuan" data-si="' + i + '" data-k="satuan">' + this.opsiPilihan('satuan', daftarSat, s.satuan, '— satuan —') + '</select>' +
         '<span class="small muted">isi</span><input class="inp sm num" style="width:80px" data-si="' + i + '" data-k="isi" inputmode="decimal" value="' + esc(s.isi || '') + '">' +
         '<input class="inp sm num" style="width:110px" data-si="' + i + '" data-k="harga_ecer" inputmode="numeric" placeholder="ecer" value="' + esc(s.harga_ecer || '') + '">' +
         '<input class="inp sm num" style="width:110px" data-si="' + i + '" data-k="harga_tukang" inputmode="numeric" placeholder="tukang" value="' + esc(s.harga_tukang || '') + '">' +
@@ -246,7 +246,7 @@ const Barang = {
     const isi = LS.get('opname_' + App.tokoId(), {});
     let kat = '', q = '';
     el.innerHTML = '<div class="stack"><div class="banner info">' + ic('clipboard') + '<div>Hitung stok fisik di gudang, ketik jumlahnya, lalu simpan. Hanya barang yang diisi yang diproses. Isian tersimpan otomatis di perangkat bila belum selesai.</div></div>' +
-      '<div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari barang"></div><select class="inp sm" data-kat style="width:auto"><option value="">Semua kategori</option>' + DB.kategori().map(k => '<option>' + esc(k.nama) + '</option>').join('') + '</select>' +
+      '<div class="toolbar"><div class="search">' + ic('search') + '<input class="inp" data-q placeholder="Cari barang"></div><select class="inp sm" data-kat aria-label="Filter kategori" style="width:auto"><option value="">Semua kategori</option>' + DB.kategori().map(k => '<option>' + esc(k.nama) + '</option>').join('') + '</select>' +
       '<span class="small muted" data-n></span><button class="btn sm ghost" data-reset>Kosongkan</button><button class="btn sm primary" data-s>' + ic('check') + 'Simpan opname</button></div><div data-tbl></div></div>';
     const gambar = () => {
       const list = DB.cari(q, kat);
@@ -294,7 +294,7 @@ const Barang = {
       '<div class="field"><label>Barang</label><div class="search">' + ic('search') + '<input class="inp" data-cari placeholder="Ketik nama / kode barang" autocomplete="off"></div><div class="list" data-hasil style="max-height:220px;overflow:auto"></div><input type="hidden" name="id_barang"><div class="small mt-s" data-pilih></div></div>' +
       '<div class="field"><label>Jenis</label><select class="inp" name="jenis">' + JENIS_SESUAI.map(([k, l, a]) => '<option value="' + k + '">' + (a < 0 ? '➖ ' : '➕ ') + l + '</option>').join('') + '</select></div>' +
       '<div class="field"><label>Jumlah (satuan dasar)</label><input class="inp num" name="qty" inputmode="decimal" required></div>' +
-      '<div class="field"><label>Catatan</label><input class="inp" name="catatan" placeholder="mis. 2 sak semen basah kena hujan"></div>' +
+      '<div class="field"><label>Catatan</label><input class="inp" name="catatan" maxlength="300" placeholder="mis. 2 sak semen basah kena hujan"></div>' +
       '<button class="btn primary" data-s>' + ic('check') + 'Simpan penyesuaian</button></form></div>' +
       '<div class="card"><div class="card-title">' + ic('info') + 'Kapan dipakai?</div><div class="small" style="line-height:1.7"><b>Rusak/pecah, hilang, pemakaian sendiri, retur ke supplier</b> mengurangi stok dan dicatat sebagai kerugian sebesar HPP.<br><b>Retur dari pelanggan, temuan, koreksi masuk</b> menambah stok.<br><br>Untuk menghitung ulang seluruh gudang, gunakan tab <b>Stok opname</b>. Semua perubahan tercatat di kartu stok.</div></div></div>';
     const f = $('[data-f]', el);
@@ -334,7 +334,7 @@ const Barang = {
       peta = {};
       KOLOM_IMPOR[jenis].forEach(k => { const c = [k].concat(SINONIM[k] || []); const h = headers.find(x => c.includes(String(x).toLowerCase().trim())); if (h) peta[k] = h; });
       const box = $('[data-langkah]', el);
-      box.innerHTML = '<div class="card"><div class="card-title">Cocokkan kolom<span class="more">' + (data.sheets.length > 1 ? '<select class="inp sm" data-sh>' + data.sheets.map(s => '<option ' + (s === sheet ? 'selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>' : '') + '</span></div>' +
+      box.innerHTML = '<div class="card"><div class="card-title">Cocokkan kolom<span class="more">' + (data.sheets.length > 1 ? '<select class="inp sm" data-sh aria-label="Pilih lembar">' + data.sheets.map(s => '<option ' + (s === sheet ? 'selected' : '') + '>' + esc(s) + '</option>').join('') + '</select>' : '') + '</span></div>' +
         '<div class="grid g4">' + KOLOM_IMPOR[jenis].map(k => '<div class="field"><label>' + k + (k === 'nama' ? ' *' : '') + '</label><select class="inp sm" data-pk="' + k + '"><option value="">— lewati —</option>' + headers.map(h => '<option ' + (peta[k] === h ? 'selected' : '') + '>' + esc(h) + '</option>').join('') + '</select></div>').join('') + '</div>' +
         '<div class="small muted mt">' + rows.length + ' baris ditemukan di sheet "' + esc(sheet) + '"</div><div class="row gap-s mt"><button class="btn" data-cek>' + ic('eye') + 'Periksa dulu (tanpa menyimpan)</button><button class="btn primary" data-go>' + ic('upload') + 'Impor sekarang</button></div><div data-hasil class="mt"></div></div>';
       const sh = $('[data-sh]', box); if (sh) sh.onchange = () => { sheet = sh.value; petakan(); };

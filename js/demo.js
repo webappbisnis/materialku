@@ -460,6 +460,9 @@ const Demo = (() => {
     'struk.reset'(p, c) { return R['struk.simpan']({ jenis: p.jenis, isi: Struk.BAWAAN[p.jenis] }, c); },
     'struk.riwayat'(p) { return db.tpl.filter(x => x.jenis === p.jenis).slice().sort((a, b) => b.versi - a.versi); },
     'toko.pengaturan'() { return Object.assign({}, db.pengaturan); },
+    'toko.fonnte'() { const t = db.fonnte || ''; return { ada: !!t, samaran: t ? t.slice(0, 4) + '••••••' + t.slice(-3) : '', status: t ? { ok: true, nomor: '081299990000', terhubung: true, kuota: '1000' } : null, tujuan: db.pengaturan.no_hp || '' }; },
+    'toko.fonnte.simpan'(p) { if (p.hapus === true) db.fonnte = ''; else { const t = String(p.token || '').replace(/\s+/g, ''); if (!/^\S{8,200}$/.test(t)) throw salah('Tempel token Fonnte dari menu Device di fonnte.com.'); db.fonnte = t; } return R['toko.fonnte'](); },
+    'toko.fonnte.uji'() { if (!db.fonnte) throw salah('Simpan token Fonnte toko dulu.'); if (!db.pengaturan.no_hp) throw salah('Nomor WA toko belum diisi. Isi di Pengaturan → Profil toko.'); return { ok: true, tujuan: db.pengaturan.no_hp }; },
     'toko.simpanPengaturan'(p) { const n = p.nilai || {}; Object.keys(n).forEach(k => { if (SET_DEF[k] !== undefined) db.pengaturan[k] = k === 'logo' && n[k] === '__HAPUS__' ? '' : String(n[k]); }); return Object.assign({}, db.pengaturan); },
     'langganan.saya'(p, c) {
       const t = db.toko.find(x => x.id_toko === c.id_toko), g = {};

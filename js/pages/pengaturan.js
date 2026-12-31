@@ -153,13 +153,56 @@ const Atur = {
 
   notif(el) {
     const s = this.set();
-    const opsi = [['notif_wa', 'Aktifkan notifikasi WhatsApp ke pemilik', 'Saklar utama. Bila mati, tidak ada pesan WA yang dikirim untuk toko ini.'], ['notif_ringkasan', 'Ringkasan harian setiap malam', 'Omzet, laba, pengeluaran, piutang baru, dan kas masuk hari itu.'], ['notif_stok', 'Peringatan stok menipis', 'Dikirim maksimal sekali sehari per barang saat stok menyentuh batas minimum.'], ['notif_tempo', 'Pengingat jatuh tempo', 'Piutang pelanggan dan hutang ke supplier yang jatuh tempo dalam 3 hari.']];
-    el.innerHTML = '<form class="card stack" data-f style="max-width:760px"><div class="card-title">' + ic('wa') + 'Notifikasi WhatsApp untuk pemilik</div>' +
-      '<div class="banner info small">' + ic('info') + '<div>Pesan dikirim ke nomor WA toko <b>' + esc(F.hp(s.no_hp) || '(belum diisi di Profil toko)') + '</b> melalui layanan WhatsApp MaterialKu. Tidak perlu memasang apa pun.</div></div>' +
+    const opsi = [['notif_wa', 'Aktifkan notifikasi ke pemilik', 'Saklar utama. Bila mati, tidak ada notifikasi (WA maupun email) untuk toko ini.'], ['notif_ringkasan', 'Ringkasan harian setiap malam', 'Omzet, laba, pengeluaran, piutang baru, dan kas masuk hari itu.'], ['notif_stok', 'Peringatan stok menipis', 'Dikirim maksimal sekali sehari per barang saat stok menyentuh batas minimum.'], ['notif_tempo', 'Pengingat jatuh tempo', 'Setiap pagi: piutang pelanggan yang jatuh tempo dan hutang supplier yang jatuh tempo 3 hari lagi.']];
+    el.innerHTML = '<div class="stack" style="max-width:760px"><div class="card stack" data-fon>' + UI.skel(2, 40) + '</div>' +
+      '<form class="card stack" data-f><div class="card-title">' + ic('bell') + 'Pesan apa saja yang dikirim</div>' +
+      '<div class="banner info small">' + ic('info') + '<div>Pesan WA dikirim lewat akun Fonnte toko di atas ke nomor penerima yang tertulis di sana. Tanpa token Fonnte, WA tidak dikirim; ringkasan harian tetap bisa masuk lewat email pemilik.</div></div>' +
       opsi.map(([k, l, h]) => '<label class="row between" style="gap:14px;padding:10px 0;border-bottom:1px solid var(--line-2)"><div><div class="bold">' + l + '</div><div class="small muted">' + h + '</div></div><span class="switch"><input type="checkbox" name="' + k + '" ' + (s[k] !== '0' ? 'checked' : '') + '><span></span></span></label>').join('') +
-      '<button class="btn primary" data-s style="align-self:flex-start">' + ic('check') + 'Simpan</button></form>';
+      '<button class="btn primary" data-s style="align-self:flex-start">' + ic('check') + 'Simpan</button></form></div>';
     const f = $('[data-f]', el);
     f.onsubmit = e => { e.preventDefault(); const n = {}; opsi.forEach(([k]) => n[k] = f[k].checked ? '1' : '0'); UI.sibuk($('[data-s]', f), () => this.simpan(n)); };
+    this.fonnte($('[data-fon]', el));
+  },
+
+  /** Kartu token Fonnte milik toko. Token tidak pernah dikirim balik ke browser, hanya versi tersamar. */
+  fonnte(el, d) {
+    if (!d) {
+      API.call('toko.fonnte', {}, { solo: true }).then(x => { if (el.isConnected) this.fonnte(el, x); })
+        .catch(e => { if (el.isConnected) el.innerHTML = '<div class="card-title">' + ic('wa') + 'WhatsApp toko (Fonnte)</div><div class="banner small">' + ic('alert') + '<div>' + esc(e.message) + '</div></div>'; });
+      return;
+    }
+    const st = d.status || {}, ganti = !d.ada;
+    let info = '';
+    if (d.ada && st.ok === true) info = '<div class="sum"><div class="r"><span class="muted">Nomor pengirim</span><b>' + esc(F.hp(st.nomor) || st.nomor || '-') + '</b></div>' +
+      '<div class="r"><span class="muted">Status perangkat</span><b>' + (st.terhubung === false ? '<span class="badge bad">terputus</span>' : st.terhubung ? '<span class="badge ok">terhubung</span>' : '-') + '</b></div>' +
+      (st.kuota ? '<div class="r"><span class="muted">Sisa kuota Fonnte</span><b>' + esc(st.kuota) + '</b></div>' : '') + '</div>' +
+      (st.terhubung === false ? '<div class="banner small">' + ic('alert') + '<div>Nomor WA belum tersambung di Fonnte. Buka fonnte.com → menu <b>Device</b> → <b>Connect</b>, lalu pindai QR dari WhatsApp di HP.</div></div>' : '');
+    else if (d.ada && st.ok === false) info = '<div class="banner small">' + ic('alert') + '<div>Token ditolak Fonnte' + (st.alasan ? ' (' + esc(st.alasan) + ')' : '') + '. Salin ulang token dari menu Device di fonnte.com lalu tekan Ganti token.</div></div>';
+    else if (d.ada) info = '<div class="small muted">Status Fonnte belum bisa dicek saat ini. Coba lagi nanti.</div>';
+    el.innerHTML = '<div class="row between wrap gap-s"><div class="card-title" style="margin:0">' + ic('wa') + 'WhatsApp toko (Fonnte)</div>' + (d.ada ? '<span class="badge ok">tersimpan · ' + esc(d.samaran) + '</span>' : '<span class="badge warn">belum diisi</span>') + '</div>' +
+      '<div class="small" style="line-height:1.6">Notifikasi toko (ringkasan harian, stok menipis, jatuh tempo) dikirim dari <b>nomor WhatsApp Anda sendiri</b> lewat layanan Fonnte. Caranya: daftar di fonnte.com, hubungkan nomor WA di menu <b>Device</b>, salin <b>Token</b>-nya, lalu tempel di sini.</div>' +
+      info +
+      '<div class="small">Penerima: ' + (d.tujuan ? '<b>' + esc(F.hp(d.tujuan)) + '</b> <span class="muted">(No. WhatsApp toko di tab Profil toko)</span>' : '<b>belum ada</b> <span class="muted">— isi No. WhatsApp toko di tab Profil toko</span>') + '</div>' +
+      '<form class="stack" data-tf' + (ganti ? '' : ' style="display:none"') + '><div class="field"><label>Token Fonnte</label><input class="inp" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="tempel token dari menu Device di fonnte.com"><div class="hint">Disimpan di server, tidak ditampilkan lagi utuh. Token dicek ke Fonnte saat disimpan.</div></div>' +
+      '<div class="row wrap gap-s"><button class="btn primary" data-ts>' + ic('key') + 'Simpan token</button>' + (d.ada ? '<button type="button" class="btn ghost" data-tb>Batal</button>' : '<a class="btn ghost" href="https://fonnte.com" target="_blank" rel="noopener">' + ic('link') + 'Buka fonnte.com</a>') + '</div></form>' +
+      (d.ada ? '<div class="row wrap gap-s" data-ta><button class="btn" data-uji>' + ic('send') + 'Kirim pesan uji</button><button class="btn ghost" data-gt>' + ic('key') + 'Ganti token</button><button class="btn ghost" data-hp>' + ic('trash') + 'Hapus</button></div>' : '') +
+      '<div class="small muted">Tip: gunakan nomor pengirim yang berbeda dari nomor WA toko, agar pesan masuk sebagai chat baru dan berbunyi.</div>';
+    const tf = $('[data-tf]', el), ta = $('[data-ta]', el);
+    tf.onsubmit = e => {
+      e.preventDefault();
+      const token = tf.token.value.trim();
+      if (!token) return UI.toast('Tempel token Fonnte dulu', 'warn');
+      UI.sibuk($('[data-ts]', tf), async () => { const x = await API.call('toko.fonnte.simpan', { token }); UI.toast('Token Fonnte toko disimpan', 'ok'); this.fonnte(el, x); }).catch(() => {});
+    };
+    if (!ta) return;
+    $('[data-tb]', tf).onclick = () => { tf.style.display = 'none'; ta.style.display = ''; };
+    $('[data-gt]', ta).onclick = () => { tf.style.display = ''; ta.style.display = 'none'; tf.token.focus(); };
+    $('[data-uji]', ta).onclick = e => UI.sibuk(e.currentTarget, async () => { const x = await API.call('toko.fonnte.uji', {}); UI.toast('Pesan uji dikirim ke ' + (F.hp(x.tujuan) || x.tujuan) + '. Cek WhatsApp toko.', 'ok', 5000); }).catch(() => {});
+    $('[data-hp]', ta).onclick = async e => {
+      const b = e.currentTarget;
+      if (!(await UI.konfirmasi('Hapus token Fonnte toko? Setelah dihapus, notifikasi WA untuk toko ini berhenti.'))) return;
+      UI.sibuk(b, async () => { const x = await API.call('toko.fonnte.simpan', { hapus: true }); UI.toast('Token Fonnte toko dihapus', 'ok'); this.fonnte(el, x); }).catch(() => {});
+    };
   },
 
   perangkat(el) {

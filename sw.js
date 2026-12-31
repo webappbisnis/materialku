@@ -2,13 +2,13 @@
    Shell aplikasi: cache-first (instan, bisa dibuka tanpa sinyal). Server (Supabase / Apps Script): selalu lewat jaringan.
    Foto barang & faktur di Supabase Storage: cache-first (nama berkas selalu baru tiap unggah), paling banyak 600 foto.
    Pustaka CDN & font: stale-while-revalidate. Naikkan VERSI setiap rilis agar perangkat memuat berkas baru. */
-const VERSI = 'mk-2.0.0', FOTO = 'mk-foto', MAKS_FOTO = 600;
+const VERSI = 'mk-2.1.0', FOTO = 'mk-foto', MAKS_FOTO = 600;
 const SHELL = [
-  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=2.0.0',
-  'js/config.js?v=2.0.0', 'js/core.js?v=2.0.0', 'js/api.js?v=2.0.0', 'js/struk.js?v=2.0.0', 'js/demo-foto.js?v=2.0.0', 'js/demo.js?v=2.0.0', 'js/app.js?v=2.0.0', 'js/export.js?v=2.0.0',
-  'js/pages/dashboard.js?v=2.0.0', 'js/pages/kasir.js?v=2.0.0', 'js/pages/penjualan.js?v=2.0.0', 'js/pages/barang.js?v=2.0.0', 'js/pages/pembelian.js?v=2.0.0',
-  'js/pages/hutang.js?v=2.0.0', 'js/pages/kontak.js?v=2.0.0', 'js/pages/keuangan.js?v=2.0.0', 'js/pages/laporan.js?v=2.0.0', 'js/pages/langganan.js?v=2.0.0',
-  'js/pages/pengaturan.js?v=2.0.0', 'js/pages/sa.js?v=2.0.0',
+  './', 'index.html', 'verifikasi.html', 'manifest.webmanifest', 'css/app.css?v=2.1.0',
+  'js/config.js?v=2.1.0', 'js/core.js?v=2.1.0', 'js/api.js?v=2.1.0', 'js/struk.js?v=2.1.0', 'js/demo-foto.js?v=2.1.0', 'js/demo.js?v=2.1.0', 'js/app.js?v=2.1.0', 'js/export.js?v=2.1.0',
+  'js/pages/dashboard.js?v=2.1.0', 'js/pages/kasir.js?v=2.1.0', 'js/pages/penjualan.js?v=2.1.0', 'js/pages/barang.js?v=2.1.0', 'js/pages/pembelian.js?v=2.1.0',
+  'js/pages/hutang.js?v=2.1.0', 'js/pages/kontak.js?v=2.1.0', 'js/pages/keuangan.js?v=2.1.0', 'js/pages/laporan.js?v=2.1.0', 'js/pages/langganan.js?v=2.1.0',
+  'js/pages/pengaturan.js?v=2.1.0', 'js/pages/sa.js?v=2.1.0',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon.png'
 ];
 

@@ -59,13 +59,20 @@ const Beli = {
       $('[data-sup]', el).innerHTML = '<option value="">— tanpa supplier —</option>' + DB.supplier.map(s => '<option value="' + esc(s.id) + '" ' + (s.id === d.id_supplier ? 'selected' : '') + '>' + esc(s.nama) + (s.saldo > 0 ? ' (hutang ' + F.rpS(s.saldo) + ')' : '') + '</option>').join('');
     };
     const total = () => d.items.reduce((t, i) => t + Math.round(num(i.qty) * num(i.harga)), 0);
+    // Peringatan harga per baris: diperbarui langsung saat harga diketik (tanpa menggambar ulang tabel)
+    const peringatan = i => {
+      const b = DB.peta[i.id_barang]; if (!b) return '';
+      const dasar = num(i.harga) / (num(i.isi) || 1);
+      if (dasar >= b.harga_ecer) return '<div class="tiny danger-text">Harga beli ≥ harga ecer (' + F.rp(b.harga_ecer) + '). Periksa harga jual.</div>';
+      if (b.harga_beli && dasar > b.harga_beli * 1.001) return '<div class="tiny" style="color:var(--warning)">Harga naik dari pembelian terakhir</div>';
+      return '';
+    };
     const gambarItems = () => {
       $('[data-items]', el).innerHTML = d.items.length ? '<div class="tbl-wrap" tabindex="0"><table class="tbl"><thead><tr><th>Barang</th><th>Satuan</th><th class="r">Qty</th><th class="r">Harga beli / satuan</th><th class="r">Subtotal</th><th></th></tr></thead><tbody>' +
         d.items.map((i, k) => {
           const b = DB.peta[i.id_barang], sats = b ? DB.satuanDari(b) : [{ satuan: i.satuan, isi: i.isi }];
-          const dasar = num(i.harga) / (num(i.isi) || 1), naik = b && b.harga_beli && dasar > b.harga_beli * 1.001, rugi = b && dasar >= b.harga_ecer;
           return '<tr><td><b>' + esc(i.nama) + '</b><div class="tiny muted">stok ' + F.angka(DB.stok[i.id_barang]) + ' ' + esc(b ? b.satuan : '') + (b && b.harga_beli ? ' · beli terakhir ' + F.rp(b.harga_beli) : '') + '</div>' +
-            (rugi ? '<div class="tiny danger-text">Harga beli ≥ harga ecer (' + F.rp(b.harga_ecer) + '). Periksa harga jual.</div>' : naik ? '<div class="tiny" style="color:var(--warning)">Harga naik dari pembelian terakhir</div>' : '') + '</td>' +
+            '<div data-warn="' + k + '" aria-live="polite">' + peringatan(i) + '</div></td>' +
             '<td>' + (sats.length > 1 ? '<select class="inp sm" data-sat="' + k + '" aria-label="Satuan" style="width:auto">' + sats.map(x => '<option value="' + esc(x.satuan) + '" ' + (x.satuan === i.satuan ? 'selected' : '') + '>' + esc(x.satuan) + (num(x.isi) !== 1 ? ' (' + F.angka(x.isi) + ')' : '') + '</option>').join('') + '</select>' : esc(i.satuan)) + '</td>' +
             '<td class="r"><input class="inp sm num" style="width:84px" inputmode="decimal" data-q="' + k + '" value="' + esc(i.qty) + '"></td>' +
             '<td class="r"><input class="inp sm num" style="width:120px" inputmode="numeric" data-h="' + k + '" value="' + esc(i.harga) + '"></td>' +
@@ -80,7 +87,11 @@ const Beli = {
         gambarItems(); gambarRing(); simpanDraf();
       });
     };
-    const ubahBaris = k => { const s = $('[data-sub="' + k + '"]', el); if (s) s.textContent = F.rp(num(d.items[k].qty) * num(d.items[k].harga)); gambarRing(); simpanDraf(); };
+    const ubahBaris = k => {
+      const s = $('[data-sub="' + k + '"]', el); if (s) s.textContent = F.rp(num(d.items[k].qty) * num(d.items[k].harga));
+      const w = $('[data-warn="' + k + '"]', el), h = peringatan(d.items[k]); if (w && w.innerHTML !== h) w.innerHTML = h;
+      gambarRing(); simpanDraf();
+    };
     const gambarRing = () => {
       const t = total(), dibayar = d.lunas ? t : Math.min(num(d.dibayar), t);
       $('[data-ring]', el).innerHTML = '<div class="row between" style="align-items:baseline"><span class="muted">Total faktur</span><b class="num" style="font-size:24px;letter-spacing:-.5px">' + F.rp(t) + '</b></div>' +

@@ -5,11 +5,11 @@ const MENU = {
   OWNER: [
     ['dashboard', 'Beranda', 'home'], ['kasir', 'Kasir', 'cart'], ['penjualan', 'Penjualan', 'receipt'], ['barang', 'Barang & Stok', 'box'],
     ['pembelian', 'Pembelian', 'truck'], ['hutang', 'Hutang Piutang', 'wallet'], ['kontak', 'Pelanggan & Supplier', 'users'],
-    ['keuangan', 'Kas & Pengeluaran', 'cash'], ['laporan', 'Laporan', 'chart'], ['-'], ['pengaturan', 'Pengaturan', 'settings']
+    ['keuangan', 'Kas & Pengeluaran', 'cash'], ['laporan', 'Laporan', 'chart'], ['-'], ['tutorial', 'Tutorial', 'play'], ['pengaturan', 'Pengaturan', 'settings']
   ],
   SUPERADMIN: [
     ['sa-dashboard', 'Dasbor', 'home'], ['sa-toko', 'Toko', 'store'], ['sa-kode', 'Kode akses', 'tag'], ['sa-user', 'Pengguna', 'users'],
-    ['sa-notif', 'Notifikasi', 'bell'], ['sa-migrasi', 'Migrasi data', 'upload'], ['-'], ['sa-setting', 'Pengaturan', 'settings']
+    ['sa-notif', 'Notifikasi', 'bell'], ['sa-tutorial', 'Tutorial', 'play'], ['sa-migrasi', 'Migrasi data', 'upload'], ['-'], ['sa-setting', 'Pengaturan', 'settings']
   ]
 };
 // Server Supabase tidak bisa membaca Google Sheets: impor dari spreadsheet (Migrasi data) hanya untuk server Apps Script lama.
@@ -74,13 +74,13 @@ const App = {
       '<div class="stack login-g hide" data-gblok><div class="banner info small">' + ic('shield') + '<div>Pemilik toko masuk dengan akun Google yang <b>emailnya dipakai saat membeli atau aktivasi</b>.</div></div>' +
       '<div class="g-wrap" data-g></div><div class="err small" data-gerr></div></div>' +
       '<button type="button" class="btn ghost sm login-admin" data-aktivasi>' + ic('tag') + 'Punya kode akses?</button>' +
-      '<button type="button" class="btn ghost sm login-admin" data-pakai>' + ic('key') + 'Masuk dengan sandi (admin)</button>' +
+      '<button type="button" class="btn ghost sm login-admin" data-pakai>' + ic('key') + 'Masuk dengan username &amp; sandi</button>' +
       '<form class="stack hide" data-f autocomplete="on"><div class="login-or"><span>masuk dengan sandi</span></div>' +
       '<div class="field"><label for="lu">Email atau username</label><input id="lu" class="inp" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>' +
       '<div class="field"><label for="lp">Kata sandi</label><div class="pw"><input id="lp" class="inp" name="password" type="password" autocomplete="current-password" required><button type="button" class="btn ghost icon sm" data-eye aria-label="Lihat sandi">' + ic('eye') + '</button></div></div>' +
       '<div class="err small" data-err>' + esc(pesan || '') + '</div>' +
       '<button class="btn primary lg block" data-masuk>Masuk</button></form>' +
-      (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: ketuk <b>Lanjutkan dengan Google</b> → <b>pemilik.demo@gmail.com</b><br>Super admin: <b>Masuk dengan sandi</b> → <b>admin</b> / <b>admin123</b><br>Kode akses contoh: <b>MK-DEMO-2026</b></div></div>' :
+      (demo ? '<div class="banner info small">' + ic('info') + '<div>Mode demo (server belum dihubungkan).<br>Pemilik toko: ketuk <b>Lanjutkan dengan Google</b> → <b>pemilik.demo@gmail.com</b><br>Super admin: <b>Masuk dengan username &amp; sandi</b> → <b>admin</b> / <b>admin123</b><br>Kode akses contoh: <b>MK-DEMO-2026</b></div></div>' :
         '<button type="button" class="btn ghost sm" data-demo style="align-self:center">Coba mode demo</button>') +
       '<div class="login-foot small muted"><span data-beli></span><span class="tiny"><a href="privasi.html" target="_blank" rel="noopener">Privasi</a> · v' + (window.APP_VERSI || '1.2.3') + '</span></div></div></div>';
     const box = $('#app .login-card'), f = $('[data-f]', box);
@@ -94,13 +94,25 @@ const App = {
       const btn = $('[data-masuk]', f), err = $('[data-err]', f);
       err.textContent = '';
       btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+      const nama = f.username.value.trim();
       try {
-        const r = await API.kirim({ action: 'auth.login', data: { username: f.username.value.trim(), password: f.password.value } });
+        const r = await API.kirim({ action: 'auth.login', data: { username: nama, password: f.password.value } });
         if (!r.success) throw new Error(r.message);
+        LS.set('cara_masuk', 'sandi');
         App.setelahMasuk(r.data);
-      } catch (ex) { err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Masuk'; }
+      } catch (ex) {
+        err.textContent = ex.message; btn.disabled = false; btn.textContent = 'Masuk';
+        // Pembeli Lynk mencoba sandi dengan Gmail-nya: arahkan ke tombol Google (tanpa menyebut akun ada/tidak)
+        const g = $('[data-gblok]', box);
+        if (/@(gmail|googlemail)\.com$/i.test(nama) && g && !g.classList.contains('hide')) {
+          err.insertAdjacentHTML('beforeend', '<div class="login-saran">Membeli lewat Lynk? Masuk dengan tombol Google di atas. <button type="button" class="btn sm" data-keg>' + ic('up') + 'Ke tombol Google</button></div>');
+          $('[data-keg]', err).onclick = () => { g.scrollIntoView({ block: 'center', behavior: 'smooth' }); const t = $('[data-g] [role=button], [data-g] iframe, [data-g] button', g); if (t) t.focus({ preventScroll: true }); };
+        }
+      }
     };
+    // Perangkat ini terakhir masuk dengan sandi: formnya langsung terbuka (tanpa memunculkan keyboard di HP)
     if (pesan) bukaForm(false);
+    else if (LS.get('cara_masuk') === 'sandi') bukaForm(!('ontouchstart' in window));
     if (demo) $('[data-pakai]', box).onclick = () => { bukaForm(true); $('#lu').value = 'admin'; $('#lp').value = 'admin123'; };
     App.gambarMasukGoogle(App.konfig());
     API.kirim({ action: 'auth.config' }).then(r => {
@@ -167,6 +179,7 @@ const App = {
       const r = await API.kirim({ action: 'auth.google', data: { credential } });
       if (!r.success) throw new ApiError(r.message, r.code);
       // Pembeli Lynk: email Google cocok dengan email pembelian → tinggal isi nama toko
+      LS.set('cara_masuk', 'google');
       if (r.data && r.data.klaim) { tunggu.remove(); return App.klaimToko(r.data); }
       App.setelahMasuk(r.data);
     } catch (e) {
@@ -257,9 +270,9 @@ const App = {
     const m = UI.modal({
       judul: 'Toko Anda siap dipakai 🎉', ukuran: 'sm',
       isi: '<div class="card flat sambut"><div class="small">Toko</div><div class="bold" style="font-size:20px">' + esc(t.nama || '') + '</div><div class="small">' + (t.selamanya ? 'Aktif <b>selamanya</b>, tanpa biaya bulanan' : 'Aktif sampai <b>' + F.tgl(t.aktif_sampai) + '</b>') + '</div></div>' +
-        '<ol class="sambut-l"><li>Isi data barang di <b>Barang &amp; Stok</b>: tambah satu per satu atau impor dari Excel.</li><li>Atur nama, alamat, dan struk di <b>Pengaturan</b>.</li>' +
+        '<ol class="sambut-l"><li>Isi data barang di <b>Barang &amp; Stok</b>: tambah satu per satu atau impor dari Excel.</li><li>Atur nama, alamat, dan struk di <b>Pengaturan</b>.</li><li>Bingung mulai dari mana? Tonton video singkat di menu <b>Tutorial</b>.</li>' +
         '<li>Lain kali ketuk <b>Lanjutkan dengan Google</b> dan pilih akun' + (me.email ? ' <b>' + esc(me.email) + '</b>' : ' Google yang sama') + '.</li></ol>' +
-        (App.dalamApp() ? '<div class="banner small">' + ic('alert') + '<div>Anda membuka dari browser WhatsApp. Agar mudah dibuka lagi, ketuk <b>⋮</b> → <b>Buka di Chrome</b>, lalu pasang aplikasinya lewat <b>⋮</b> → <b>Tambahkan ke layar utama</b>.</div></div>' : ''),
+        (App.dalamApp() ? '<div class="banner small">' + ic('alert') + '<div>Anda membuka dari browser WhatsApp. Agar mudah dibuka lagi, ketuk <b>⋮</b> → <b>Buka di Chrome</b>, lalu pasang aplikasinya lewat <b>⋮</b> → <b>Instal dan buat pintasan</b> (di versi Chrome lain: <b>Tambahkan ke layar utama</b>).</div></div>' : ''),
       kaki: '<button class="btn ghost" data-t>Nanti saja</button><button class="btn primary" data-b>' + ic('box') + 'Mulai isi barang</button>'
     });
     $('[data-t]', m.el).onclick = () => m.tutup();
@@ -600,7 +613,7 @@ const Pasang = {
       ? ['Anda sedang membuka MaterialKu dari dalam WhatsApp/Instagram. Ketuk <b>⋮</b> atau <b>…</b> lalu pilih <b>' + (ios ? 'Buka di Safari' : 'Buka di Chrome') + '</b>.', 'Setelah terbuka di ' + (ios ? 'Safari' : 'Chrome') + ', ketuk lagi tombol <b>Pasang</b>.']
       : ios
         ? ['Buka alamat ini di <b>Safari</b>.', 'Ketuk tombol <b>Bagikan</b> ' + ic('share', 'sm') + ' (kotak dengan panah ke atas) di bawah atau atas layar.', 'Gulir lalu pilih <b>Tambah ke Layar Utama</b>, kemudian ketuk <b>Tambah</b>.']
-        : ['Ketuk menu <b>⋮</b> di kanan atas Chrome.', 'Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.', 'Ketuk <b>Instal</b>. Ikon MaterialKu muncul di layar HP.'];
+        : ['Ketuk menu <b>⋮</b> di kanan atas Chrome.', 'Pilih <b>Instal dan buat pintasan</b>. Di versi Chrome lain namanya <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.', 'Ketuk <b>Instal</b>. Ikon MaterialKu muncul di layar HP.'];
     const m = UI.modal({
       judul: 'Pasang MaterialKu di ' + (ios ? 'iPhone' : 'HP'), ukuran: 'sm',
       isi: '<ol class="sambut-l">' + langkah.map(x => '<li>' + x + '</li>').join('') + '</ol>' +

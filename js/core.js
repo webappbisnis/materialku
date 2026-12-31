@@ -62,7 +62,7 @@ const IKON = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', right: '<path d="m9 18 6-6-6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', right: '<path d="m9 18 6-6-6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', down: '<path d="m6 9 6 6 6-6"/>', up: '<path d="m18 15-6-6-6 6"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
   upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
   share: '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>',
@@ -91,6 +91,7 @@ const IKON = {
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   send: '<path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
+  play: '<circle cx="12" cy="12" r="9.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
   percent: '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -138,7 +139,7 @@ const LS = {
 
 /* ---------- UI: toast, modal, konfirmasi ---------- */
 const UI = {
-  _stack: [], _skipPop: 0,
+  _stack: [], _skipPop: 0, _n: 0,
   toast(pesan, tipe = '', ms = 2800) {
     let w = $('.toasts');
     if (!w) { w = document.createElement('div'); w.className = 'toasts'; w.setAttribute('role', 'status'); document.body.appendChild(w); }
@@ -151,7 +152,8 @@ const UI = {
   modal(o) {
     const ov = document.createElement('div');
     ov.className = 'ov' + (o.laci ? ' drawer' : '');
-    ov.innerHTML = '<div class="dlg ' + (o.ukuran || '') + '" role="dialog" aria-modal="true"><div class="dlg-h"><h2>' + (o.judul || '') + '</h2>' + (o.aksiH || '') +
+    const jid = 'dlgj' + (++UI._n); // nama jendela untuk pembaca layar = judulnya
+    ov.innerHTML = '<div class="dlg ' + (o.ukuran || '') + '" role="dialog" aria-modal="true" aria-labelledby="' + jid + '"><div class="dlg-h"><h2 id="' + jid + '">' + (o.judul || '') + '</h2>' + (o.aksiH || '') +
       '<button class="btn ghost icon" data-x aria-label="Tutup">' + ic('x') + '</button></div><div class="dlg-b"></div>' + (o.kaki !== undefined ? '<div class="dlg-f"></div>' : '') + '</div>';
     const b = $('.dlg-b', ov), f = $('.dlg-f', ov);
     if (typeof o.isi === 'string') b.innerHTML = o.isi; else if (o.isi) b.appendChild(o.isi);
